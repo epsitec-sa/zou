@@ -865,19 +865,10 @@ Lock files can be updated by using the '——force-evaluate' option.
       which has a dependency on SixLabors.ImageSharp.Drawing(>= 3.1.3)
       which has a dependency on SixLabors.Fonts(>= 3.2.0)
 
-    We need to downgrade IronOcr to 2026.10.2
-      which has a dependency on IronSoftware.System.Drawing (>= 2026.8.2)
-      which has a dependency on SixLabors.ImageSharp.Drawing(>= 2.1.7)
-      which has a dependency on SixLabors.Fonts(>= 2.1.3)
-    We need to downgrade SixLabors.Fonts to 2.2.* to satisfy CLosedXML
-    We need to downgrade SixLabors.ImageSharp.Drawing to 2.2.* to satisfy SixLabors.Fonts
-
-    We can ignore licence warnings for SixLabors.Fonts and SixLabors.ImageSharp.Drawing
-    since they are dependencies of IronOcr/ClosedXML and not used directly in our code.
+    Downgrade ClosedXML to 0.104.2 which has a dependency on SixLabors.Fonts(>= 1.0.0)
+      - avoid downgrading IronOcr to to 2026.10.2, SixLabors.ImageSharp.Drawing to 2.2.* and SixLabors.Fonts to 2.2.*
     -->
-    <PackageVersion Update="IronOcr"                                                  Version="2026.10.2" />        <!-- * -->
-    <PackageVersion Update="SixLabors.Fonts"                                          Version="2.2.*" />            <!-- net6 -->
-    <PackageVersion Update="SixLabors.ImageSharp.Drawing"                             Version="2.2.*" />            <!-- net6 -->
+    <PackageVersion Update="ClosedXML"                                                Version="0.104.2" />        <!-- netstandard -->
   </ItemGroup>
 
   <!--
