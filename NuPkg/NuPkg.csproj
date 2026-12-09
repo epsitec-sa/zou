@@ -1,13 +1,13 @@
 ﻿<Project>
-  
+
   <PropertyGroup>
     <!--<NuPkgDebug>true</NuPkgDebug>-->
     <TfmDebug Condition="'$(TfmDebug)' == '' And '$(NuPkgDebug)' == 'true'">true</TfmDebug>
-    
+
     <CpmId Condition="'$(CpmId)' == ''">Floating</CpmId>
     <NoPrunePackageReferences Condition="'$(BuildingInsideVisualStudio)' == ''">true</NoPrunePackageReferences>
   </PropertyGroup>
-  
+
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
 
   <PropertyGroup>
@@ -19,23 +19,23 @@
     <!-- warning SA1633: File should have header -->
     <!-- warning MSTEST0001: Explicitly enable or disable tests parallelization (https://learn.microsoft.com/dotnet/core/testing/mstest-analyzers/mstest0001)-->
     <NoWarn>$(NoWarn);NU1701;SA0001;SA1633;MSTEST0001</NoWarn>
-    
+
     <!-- Disable following warnings for .net 6.0 -->
     <!-- warning NU1903: Package 'Microsoft.Build.Tasks.Core' 17.3.2 has a known high severity vulnerability -->
     <!-- warning MSB3277: Found conflicts between different versions of ... that could not be resolved-->
     <NoWarn Condition="'$(CpmVer)' == '6'">$(NoWarn);NU1903;MSB3277</NoWarn>
-    
+
     <!-- Disable following warnings for .net >= 10.0 when building outside VisualStudio -->
     <!-- warning NU1510: PackageReference ... will not be pruned. Consider removing this package from your dependencies, as it is likely unnecessary. -->
     <NoWarn Condition="'$(CpmVer)' >= '10' And '$(BuildingInsideVisualStudio)' == 'true'">$(NoWarn);NU1510</NoWarn>
-    
+
     <SuppressTfmSupportBuildErrors Condition="'$(CpmVer)' == '6'">true</SuppressTfmSupportBuildErrors>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="@(PackageVersion)" />
   </ItemGroup>
-    
+
   <ItemGroup>
     <PackageReference Update="Microsoft.Build" ExcludeAssets="runtime" />
     <PackageReference Update="Microsoft.Build.Framework" ExcludeAssets="runtime" />
@@ -56,7 +56,7 @@
   <Target Name="DoNotDisableNU1510Warning" BeforeTargets="CollectPackageReferences" Condition="$(CpmVer) >= 10 And '$(BuildingInsideZouNuPkg)' == ''">
     <Message Importance="high" Text="$(T0)$(Purple)WARNING: do not disable NU1510 warnings, it's used by 'zou nupkg' to generate the 'PrunePackages.targets' file.$(NC)" />
   </Target>
-  
+
   <Target Name="TraceNuPkg" BeforeTargets="CollectPackageReferences" Condition="'$(TargetFramework)' != '' And '$(NuPkgDebug)' != ''">
     <Message Importance="high" Text="$(T0)$(MSBuildProjectFile)$(NC)" />
 
@@ -65,13 +65,13 @@
     <Message Importance="high" Text=" " />
 
     <!--<Message Importance="high" Condition="'$(NoWarn)' != ''" Text="NoWarn = $(NoWarn)" />-->
-    
+
     <!--
 	<Message Importance="high" Condition="'$(NoPrunePackageReferences)'      != ''" Text="NoPrunePackageReferences      = $(NoPrunePackageReferences)" />
     <Message Importance="high" Condition="'$(SuppressTfmSupportBuildErrors)' != ''" Text="SuppressTfmSupportBuildErrors = $(SuppressTfmSupportBuildErrors)" />
     <Message Importance="high" Condition="'$(SuppressTfmSupportBuildErrors)' != ''" Text=" " />
 	-->
-    
+
     <Message Importance="high" Text="CpmTFM   = $(CpmTFM)" />
     <Message Importance="high" Text="CpmVer   = $(CpmVer)" />
     <Message Importance="high" Text="CpmVerId = $(CpmVerId)" />

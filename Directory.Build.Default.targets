@@ -1,6 +1,6 @@
 <!-- Defines the default metadata for .NET projects (epilog) -->
 <Project  InitialTargets="TraceDirectoryBuildDefaultTargets">
-  
+
   <Import Project="Boot.Runtime.props" Condition="'$(BootRuntimeImported)' == ''"/>
 
   <!-- Package default properties -->
@@ -36,11 +36,11 @@
     <!-- Suppress following C# warning because we use a subset of the semantic versioning format - major.minor.patch -->
     <!-- warning CS7035: The specified version string does not conform to the recommended format - major.minor.build.revision -->
     <NoWarn>$(NoWarn);7035</NoWarn>
-    
+
     <!-- For now, suppress following C# warning due to partial nullability implementation in our code base -->
     <!-- warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' context. -->
     <NoWarn>$(NoWarn);8632</NoWarn>
-    
+
     <!-- warning CS8981: The type name 'grpc' only contains lower-cased ascii characters. Such names may become reserved for the language. -->
     <NoWarn>$(NoWarn);8981</NoWarn>
 
@@ -77,7 +77,7 @@
   <PropertyGroup Condition="'$(BuildingInsideVisualStudio)' == '' And '$(EnableNETAnalyzers)' == ''">
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
   </PropertyGroup>
-  
+
   <!-- Exclude git metadata from project -->
   <ItemGroup>
     <None Remove=".git*" />
@@ -85,7 +85,7 @@
 
   <Import Project="PrunePackages.targets" Condition="'$(PrunePackagesTargetsImported)' == '' And '$(NoPrunePackageReferences)' != 'true'" />
   <Import Project="References.targets"    Condition="'$(ReferencesTargetsImported)'  == ''" />
-  
+
   <Import Project="Sign.targets" Condition="'$(SignTargetsImported)' == ''" />
   <Import Project="Wim.targets"  Condition="'$(WimTargetsImported)'  == ''" />
   <Import Project="Zip.targets"  Condition="'$(ZipTargetsImported)'  == ''" />
