@@ -21,6 +21,25 @@
 
     <ErrorNoTfmAboveMinCode>ZOU1004</ErrorNoTfmAboveMinCode>
     <ErrorNoTfmAboveMin>Project '$(MSBuildProjectFile)': no target framework remains with CoreTargetFrameworkMin='$(CoreTargetFrameworkMin)' (CoreTargetFrameworks='$(CoreTargetFrameworks)')</ErrorNoTfmAboveMin>
+
+    <ErrorUnsupportedPlatformCode>ZOU1005</ErrorUnsupportedPlatformCode>
+    <!-- {0} = unsupported platform -->
+    <ErrorUnsupportedPlatform>Unsupported platform '{0}'. Expected AnyCPU, Any CPU, Win32, x86, x64 or arm64.</ErrorUnsupportedPlatform>
+
+    <ErrorPlatformRidMismatchCode>ZOU1006</ErrorPlatformRidMismatchCode>
+    <!-- {0} = platform, {1} = input RID -->
+    <ErrorPlatformRidMismatch>Platform '{0}' is incompatible with RuntimeIdentifier '{1}'.</ErrorPlatformRidMismatch>
+
+    <ErrorPlatformRuntimeMismatchCode>ZOU1007</ErrorPlatformRuntimeMismatchCode>
+    <!-- {0} = platform, {1} = runtime platform -->
+    <ErrorPlatformRuntimeMismatch>Platform '{0}' is incompatible with RuntimePlatform '{1}'.</ErrorPlatformRuntimeMismatch>
+
+    <ErrorCrossBuildNeedsPlatformCode>ZOU1008</ErrorCrossBuildNeedsPlatformCode>
+    <ErrorCrossBuildNeedsPlatform>CrossBuild requires an architecture. Set Platform to x86, x64, arm64 or Win32; when Platform is empty or AnyCPU, a RuntimeIdentifier ending in -x86, -x64 or -arm64 can also be used.</ErrorCrossBuildNeedsPlatform>
+
+    <ErrorRuntimePlatformRidMismatchCode>ZOU1009</ErrorRuntimePlatformRidMismatchCode>
+    <!-- {0} = runtime platform, {1} = input RID -->
+    <ErrorRuntimePlatformRidMismatch>RuntimePlatform '{0}' is incompatible with RuntimeIdentifier '{1}'.</ErrorRuntimePlatformRidMismatch>
   </PropertyGroup>
 
   <Target Name="TraceZouErrorsProps" Condition="'$(ZouErrorsDebug)' == 'true'">
@@ -30,8 +49,18 @@
     <Message Importance="high" Text="ErrorPoNoMessageId     = $(ErrorPoNoMessageId)" />
     <Message Importance="high" Text="ErrorInvalidTfmIdCode  = $(ErrorInvalidTfmIdCode)" />
     <Message Importance="high" Text="ErrorInvalidTfmId      = $(ErrorInvalidTfmId)" />
-    <Message Importance="high" Text="WarnTfmOverrideIdCode  = $(WarnTfmOverrideIdCode)" />
-    <Message Importance="high" Text="WarnTfmOverrideId      = $(WarnTfmOverrideId)" />
+    <Message Importance="high" Text="WarnTfmOverrideIdCode          = $(WarnTfmOverrideIdCode)" />
+    <Message Importance="high" Text="WarnTfmOverrideId              = $(WarnTfmOverrideId)" />
+    <Message Importance="high" Text="ErrorUnsupportedPlatformCode   = $(ErrorUnsupportedPlatformCode)" />
+    <Message Importance="high" Text="ErrorUnsupportedPlatform       = $(ErrorUnsupportedPlatform)" />
+    <Message Importance="high" Text="ErrorPlatformRidMismatchCode   = $(ErrorPlatformRidMismatchCode)" />
+    <Message Importance="high" Text="ErrorPlatformRidMismatch       = $(ErrorPlatformRidMismatch)" />
+    <Message Importance="high" Text="ErrorPlatformRuntimeMismatchCode = $(ErrorPlatformRuntimeMismatchCode)" />
+    <Message Importance="high" Text="ErrorPlatformRuntimeMismatch   = $(ErrorPlatformRuntimeMismatch)" />
+    <Message Importance="high" Text="ErrorCrossBuildNeedsPlatformCode = $(ErrorCrossBuildNeedsPlatformCode)" />
+    <Message Importance="high" Text="ErrorCrossBuildNeedsPlatform   = $(ErrorCrossBuildNeedsPlatform)" />
+    <Message Importance="high" Text="ErrorRuntimePlatformRidMismatchCode = $(ErrorRuntimePlatformRidMismatchCode)" />
+    <Message Importance="high" Text="ErrorRuntimePlatformRidMismatch = $(ErrorRuntimePlatformRidMismatch)" />
     <Message Importance="high" Text=" " />
   </Target>
 </Project>
