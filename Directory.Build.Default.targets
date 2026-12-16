@@ -100,8 +100,7 @@
     <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
   </ItemGroup>
 
-  <Target Name="TraceDirectoryBuildDefaultTargets"
-          Condition="'$(ZouTrace)' == 'true' Or '$(ZouDirectoryBuild)' == 'true'">
+  <Target Name="TraceDirectoryBuildDefaultTargets" Condition="'$(ZouTrace)' == 'true' Or '$(ZouTraceDirectoryBuild)' == 'true'">
     <Message Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)')) ($(BundleRelativeProjectPath))$(NC)" />
 
     <Message Importance="high" Text="OutputType                = $(OutputType)" />
@@ -109,7 +108,6 @@
     <Message Importance="high" Text="FullTargetFramework       = $(FullTargetFramework)" />
     <Message Importance="high" Text="CoreTargetFramework       = $(CoreTargetFramework)" />
     <Message Importance="high" Text="WindowsTargetFramework    = $(WindowsTargetFramework)" />
-    <Message Importance="high" Text="TargetFrameworkImport     = $(TargetFrameworkImport)" />
     <Message Importance="high" Text="TargetFrameworkIdentifier = $(TargetFrameworkIdentifier)" />
     <Message Importance="high" Text="TargetFrameworkVersion    = $(TargetFrameworkVersion)" />
     <Message Importance="high" Text=" " />
