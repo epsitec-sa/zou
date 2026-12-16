@@ -102,10 +102,10 @@ Summary:
 
   <!-- Save TargetFramework, PlatformToolset, Platform and OutDir -->
   <PropertyGroup Condition="'$(ZouAgentType)' == 'Cpp'">
-    <Zou_TargetFramework>$(TargetFramework)</Zou_TargetFramework>
-    <Zou_PlatformToolset>$(PlatformToolset)</Zou_PlatformToolset>
-    <Zou_Platform>$(Platform)</Zou_Platform>
-    <Zou_OutDir>$(OutDir)</Zou_OutDir>
+    <_ZouTargetFramework>$(TargetFramework)</_ZouTargetFramework>
+    <_ZouPlatformToolset>$(PlatformToolset)</_ZouPlatformToolset>
+    <_ZouPlatform>$(Platform)</_ZouPlatform>
+    <_ZouOutDir>$(OutDir)</_ZouOutDir>
   </PropertyGroup>
 
   <!-- Microsoft.Cpp.Default.props: Platform -> *Win32 -->
@@ -118,8 +118,8 @@ Summary:
 
   <!-- Restore PlatformToolset and TargetFramework -->
   <PropertyGroup Condition="'$(ZouAgentType)' == 'Cpp'">
-    <PlatformToolset>$(Zou_PlatformToolset)</PlatformToolset>
-    <TargetFramework>$(Zou_TargetFramework)</TargetFramework>
+    <PlatformToolset>$(_ZouPlatformToolset)</PlatformToolset>
+    <TargetFramework>$(_ZouTargetFramework)</TargetFramework>
   </PropertyGroup>
 
   <!-- PlatformToolset, Configuration, IsDebug, IsRelease, Solution*, Project* -->
@@ -130,12 +130,12 @@ Summary:
 
   <!-- Restore Platform and OutDir -->
   <PropertyGroup Condition="'$(ZouAgentType)' == 'Cpp'">
-    <Platform>$(Zou_Platform)</Platform>
-    <OutDir>$(Zou_OutDir)</OutDir>
+    <Platform>$(_ZouPlatform)</Platform>
+    <OutDir>$(_ZouOutDir)</OutDir>
     <!-- Clean -->
-    <Zou_PlatformToolset />
-    <Zou_Platform />
-    <Zou_OutDir />
+    <_ZouPlatformToolset />
+    <_ZouPlatform />
+    <_ZouOutDir />
   </PropertyGroup>
 
   <Import Project="Boot.Runtime.props"          Condition="'$(BootRuntimeImported)' == ''" />
