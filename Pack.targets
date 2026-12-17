@@ -50,20 +50,20 @@ To keep them add the following code in the project.pack.msbuildproj:
       </PackCopyFile>
       <PackDeleteFile Include="@(ProdBinExclude)" Condition="'$(PackSourceDir)' == '$(PkgBinDir)' And !$(PkgDbgDir.StartsWith('$(PackSourceDir)'))" />
     </ItemGroup>
-    
+
     <ItemGroup>
       <PackCopyFile>
         <BundleRelativeSrcDir>$([MSBuild]::MakeRelative('$(BundleDir)', '%(RootDir)%(Directory)'))</BundleRelativeSrcDir>
         <BundleRelativeDstDir>$([MSBuild]::MakeRelative('$(BundleDir)', '%(ImportDir)'))</BundleRelativeDstDir>
       </PackCopyFile>
     </ItemGroup>
-    
+
     <!--<LogItems Condition="'$(PackDebug)' == 'true'" Items="@(ProdBinInclude)" Title="PackCreate.ProdBinInclude" />
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high"  Text=" " />-->
-    
+
     <!--<LogItems Condition="'$(PackDebug)' == 'true'" Items="@(ProdBinExclude)" Title="PackCreate.ProdBinExclude" />
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high"  Text=" " />-->
-    
+
     <!--<LogItems Condition="'$(PackDebug)' == 'true'" Items="@(PackCopyFile)" Title="PackCreate.PackCopyFile" />
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high"  Text=" " />-->
   </Target>
@@ -87,6 +87,7 @@ To keep them add the following code in the project.pack.msbuildproj:
   </Target>
 
   <Target Name="PackCopy" DependsOnTargets="PackCreate" Inputs="@(PackCopyFile)" Outputs="@(PackCopyFile->'%(ImportDir)%(RecursiveDir)%(FileName)%(Extension)')">
+
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCopy(Count = @(PackCopyFile->Count()))" />
     <CallTarget Targets="_DeleteLastBuildState" Condition="'$(BuildingInsideVisualStudio)'=='true'" />
     <Copy SourceFiles="@(PackCopyFile)" DestinationFiles="@(PackCopyFile->'%(ImportDir)%(RecursiveDir)%(FileName)%(Extension)')" />
@@ -114,7 +115,7 @@ To keep them add the following code in the project.pack.msbuildproj:
       <PkgBinWinDir Include="$([System.IO.Directory]::GetDirectories('$(PkgBinDir)', 'win*'))" />
       <PkgBinWinDir Condition="@(PkgBinWinDir->Count()) == 0" Include="$(PkgBinDir)" />
     </ItemGroup>
-    
+
     <ItemGroup Condition="$(Sign)">
       <SignFolder Include="@(PkgBinWinDir)" />
     </ItemGroup>

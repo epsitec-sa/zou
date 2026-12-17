@@ -12,9 +12,9 @@ Example:
   %(RuntimePlatform)     = win-x64
   %(RedistFolder)        = swissdec
   <project-folder>       = <empty>
-  
+
   %(OutDir|PublishDir) -> bin\Release\net8.0\win-x64\swissdec\
-  
+
 Inputs:
   $(RedistFolder)         - [optional] - default redist folder
   $(RedistByFramework)    - [optional] - include the target framework   in the output directory  - ex: ...\net8.0\...
@@ -37,7 +37,7 @@ Outputs:
       <ImportProject>
         <RedistFolder Condition="'%(ImportProject.RedistFolder)' == ''">$(RedistFolder)</RedistFolder>
       </ImportProject>
-        
+
       <ImportProject>
         <PublishDir Condition="'%(ImportProject.PublishDir)' == ''">%(ImportProject.OutDir)</PublishDir>
         <PublishUrl Condition="'%(ImportProject.PublishUrl)' == ''">%(ImportProject.OutDir)</PublishUrl>
@@ -124,10 +124,10 @@ Outputs:
 
   <Target Name="RedistImportProjectUpdateTarget" DependsOnTargets="RedistImportProjectTransformLayout;RedistImportProjectInit" BeforeTargets="CreateMSBuildProjects">
     <Message Condition="'$(RedistDebug)' == 'true'" Importance="high" Text="$(T0)[$(MSBuildProjectFile)] RedistImportProjectUpdateTarget$(NC)" />
-    
+
     <LogItems Condition="$(RedistDebug)" Items="@(ImportProject)" Title="RedistUpdateTarget.ImportProject.INP" />
     <Message  Condition="$(RedistDebug)" Importance="high" Text=" " />
-    
+
     <ItemGroup>
       <ImportProject>
         <_ZouAgentType>$(ZouAgentType)</_ZouAgentType>
@@ -144,7 +144,7 @@ Outputs:
         <Targets Condition="'%(ImportProject.Targets)' == ''">Publish</Targets>
         <Targets Condition="'%(ImportProject.Targets)' == '' And %(_UseBuildTarget)">Build</Targets>
       </ImportProject>
-      
+
       <!-- Keep only one of OutDir or PublishDir-PublishUrl -->
       <ImportProject>
         <OutDir        Condition="%(_UseBuildTarget) == false" />
