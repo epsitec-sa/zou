@@ -17,19 +17,17 @@ To keep them add the following code in the project.pack.msbuildproj:
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCreateDefault(OutDir = $(OutDir), ProjectPath=$(ProjectPath))" />
 
     <PropertyGroup>
-      <BundleRelativePkgSrcDir>$([MSBuild]::MakeRelative('$(BundleDir)', '$(PackSourceDir)'))</BundleRelativePkgSrcDir>
-      <BundleRelativePkgBinDir>$([MSBuild]::MakeRelative('$(BundleDir)', '$(PkgBinDir)'))</BundleRelativePkgBinDir>
-      <BundleRelativePkgDbgDir>$([MSBuild]::MakeRelative('$(BundleDir)', '$(PkgDbgDir)'))</BundleRelativePkgDbgDir>
       <RedistFolder Condition="'$(RedistFolder)' == ''">@(ImportProject->WithMetadataValue('PackSourceDir', '$(PackSourceDir)')->'%(RedistFolder)')</RedistFolder>
+      <RedistFolder Condition="'$(RedistFolder)' != ''">$(RedistFolder.TrimEnd(';'))</RedistFolder>
+
+      <RedistPkgSrcDir>$(PackSourceDir)$(RedistFolder)</RedistPkgSrcDir>
+      <RedistPkgBinDir>$(PkgBinDir)$(RedistFolder)</RedistPkgBinDir>
+      <RedistPkgDbgDir>$(PkgDbgDir)$(RedistFolder)</RedistPkgDbgDir>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(RedistFolder)' != ''">
-      <BundleRelativePkgSrcDir>$(BundleRelativePkgSrcDir)$(RedistFolder)</BundleRelativePkgSrcDir>
-      <BundleRelativePkgBinDir>$(BundleRelativePkgBinDir)$(RedistFolder)</BundleRelativePkgBinDir>
-      <BundleRelativePkgDbgDir>$(BundleRelativePkgDbgDir)$(RedistFolder)</BundleRelativePkgDbgDir>
-    </PropertyGroup>
-    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)$(BundleRelativePkgSrcDir)" />
-    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)-> $(White)$(BundleRelativePkgBinDir)" />
-    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)-> $(White)$(BundleRelativePkgDbgDir)" />
+    <Message Importance="high" Text="$(Separator)" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)Packing $(RedistPkgSrcDir) to:" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)  bin -> $(White)$(RedistPkgBinDir)" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)  dbg -> $(White)$(RedistPkgDbgDir)" />
 
     <!-- Default includes and excludes -->
     <ItemGroup>
@@ -108,7 +106,7 @@ To keep them add the following code in the project.pack.msbuildproj:
     <Copy SourceFiles="@(PackCopyFile)" DestinationFiles="@(PackCopyFile->'%(ImportDir)%(RecursiveDir)%(FileName)%(Extension)')" />
 
     <!-- Display file transfer by extension  -->
-    <ItemGroup>
+    <!--<ItemGroup>
       <_Message Include="@(PackCopyFile->'$(T3)%(BundleRelativeSrcDir)%2A%(Extension) -> %(BundleRelativeDstDir)%(RecursiveDir)%2A%(Extension)')" />
     </ItemGroup>
     <RemoveDuplicates Inputs="@(_Message)">
@@ -117,7 +115,7 @@ To keep them add the following code in the project.pack.msbuildproj:
     <Message Importance="high" Text="$(L2p)[Pack] %(_Message.Identity)$(XC)" />
     <ItemGroup>
       <_Message Remove="@(_Message')" />
-    </ItemGroup>
+    </ItemGroup>-->
   </Target>
 
   <Target Name="PackBuild" AfterTargets="Build"  DependsOnTargets="ImportProject;PackCopy">
@@ -134,6 +132,7 @@ To keep them add the following code in the project.pack.msbuildproj:
     <ItemGroup Condition="$(Sign)">
       <SignFolder Include="@(PkgBinWinDir)" />
     </ItemGroup>
+
     <Message Importance="high" Text="$(Separator)" />
   </Target>
 
