@@ -113,12 +113,9 @@
       <ImportProject Include="@(_ImportProject)" />
       <_ImportProject Remove="@(_ImportProject)" />
 
-      <!-- Do not forward RID if Build target is specified or if its a WindowsDesktop app -->
+      <!-- Do not forward RID if a Build target is specified. -->
       <ImportProject>
         <RuntimeIdentifier Condition="'%(ImportProject.Targets)' != '' And $([System.String]::new('%(ImportProject.Targets)').IndexOf('Build', StringComparison.OrdinalIgnoreCase)) >= 0" />
-        <RuntimeIdentifier Condition="'$(RuntimePlatform)' == 'x64'   And '%(ImportProject.RedistX64Framework)'   == '$(WindowsTargetFramework)'" />
-        <RuntimeIdentifier Condition="'$(RuntimePlatform)' == 'x86'   And '%(ImportProject.RedistX86Framework)'   == '$(WindowsTargetFramework)'" />
-        <RuntimeIdentifier Condition="'$(RuntimePlatform)' == 'arm64' And '%(ImportProject.RedistArm64Framework)' == '$(WindowsTargetFramework)'" />
       </ImportProject>
     </ItemGroup>
 
