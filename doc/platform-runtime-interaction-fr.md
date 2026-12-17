@@ -23,6 +23,7 @@ Les exemples supposent qu'aucune autre propriété ne modifie les résultats dé
 | `Platform=AnyCPU`, `RuntimeIdentifier=win-arm64` | `Platform` reste `AnyCPU` et `RuntimePlatform` devient `arm64`. |
 | `Platform=AnyCPU`, `RuntimePlatform=x64`, `RuntimeIdentifier=win-arm64` | Erreur `ZOU1009` : architectures incompatibles. |
 | `Platform=x64`, `RuntimeIdentifier=win-arm64` | Erreur `ZOU1006` : architectures incompatibles. |
+| `TargetFramework=net8.0-windows`, `RuntimeIdentifier=linux-x64` | Erreur `ZOU1010` : un TFM Windows ne peut pas être publié avec un RID non-Windows. |
 | Agent, `CrossBuild=true`, `Platform=arm64` | Les OS Windows, macOS et Linux sont sélectionnés. |
 | Agent, `CrossBuild=true`, `Platform=x86` | Windows est sélectionné ; macOS et Linux ne le sont pas. |
 | Agent, `CrossBuild=true`, `Platform=AnyCPU`, `RuntimeIdentifier=linux-x64` | `RuntimePlatform=x64` ; Windows, macOS et Linux sont sélectionnés. |
@@ -93,7 +94,7 @@ Enfin, pour un projet ordinaire sans RID explicite, `RuntimePlatform` peut servi
 
 La liste `Platforms` définie par `Boot.Platform.props` est `AnyCPU;x86;x64;arm64`. Les agents déclarent aussi les configurations `Debug` et `Release` pour `Win32`, `Any CPU` et `AnyCPU` dans [`Agent.prolog.props`](../Agent.prolog.props). La liste ne garantit pas que tous les projets d'une solution prennent en charge chaque plateforme.
 
-`BootPlatformCheck` contrôle la cohérence entre `Platform` et `RuntimePlatform`. Pour les plateformes `Win32`, `x86`, `x64` et `arm64`, il vérifie aussi le suffixe du RID d'entrée lorsqu'il est reconnu ; par exemple, `Platform=x64` et `RuntimeIdentifier=win-arm64` produisent une erreur. Avec `AnyCPU` ou `Any CPU`, un `RuntimePlatform` déjà fourni est conservé, mais doit correspondre à l'architecture reconnue du RID. Les RID sans suffixe reconnu, tels que `browser-wasm`, ne sont pas rejetés par cette vérification. Le contrôle utilise le RID présent lors de l'import, même si `Boot.Runtime.props` le vide ensuite pour `netstandard`.
+`BootPlatformCheck` contrôle la cohérence entre `Platform`, `RuntimePlatform`, le RID d'entrée et le TFM. Pour les plateformes `Win32`, `x86`, `x64` et `arm64`, il vérifie le suffixe du RID lorsqu'il est reconnu ; par exemple, `Platform=x64` et `RuntimeIdentifier=win-arm64` produisent une erreur. Avec `AnyCPU` ou `Any CPU`, un `RuntimePlatform` déjà fourni est conservé, mais doit correspondre à l'architecture reconnue du RID. Un TFM contenant `-windows` est également incompatible avec tout RID explicite qui ne commence pas par `win` ; par exemple, `net8.0-windows` et `linux-x64` produisent `ZOU1010`. Les RID sans suffixe d'architecture reconnu, tels que `browser-wasm`, ne sont pas rejetés par les contrôles d'architecture. Le contrôle utilise le RID présent lors de l'import, même si `Boot.Runtime.props` le vide ensuite pour `netstandard`.
 
 Les propriétés `Platform` et `RuntimePlatform` sont déclarées avec `TreatAsLocalProperty` dans `Boot.Platform.props` : les affectations locales du fichier peuvent donc modifier les valeurs reçues comme propriétés globales de ligne de commande.
 
@@ -122,7 +123,7 @@ Si `RuntimeIdentifiers` est vide, `Boot.Runtime.props` le renseigne avec `win-x8
 
 Pour un agent (`ZouAgentType` non vide), `Boot.Runtime.props` crée des éléments `@(RuntimeOs)` selon les indicateurs `BuildWin`, `BuildOsx` et `BuildLinux`. Chaque élément reçoit une métadonnée `RuntimeFolder` et, lorsque les conditions le permettent, `RuntimeIdentifier`. Un RID existant dont le préfixe correspond à l'OS est conservé ; sinon, un RID est construit avec le préfixe de cet OS et `RuntimePlatform`.
 
-Ces éléments alimentent notamment les opérations d'import et de copie, qui peuvent être déclinées par OS : voir [`ImportProject.targets`](../ImportProject.targets) et [`CopyFile.targets`](../CopyFile.targets). Le RID n'est pas toujours transmis aux projets importés : `ImportProject.targets` l'efface notamment pour certaines cibles `Build` et certains frameworks WindowsDesktop.
+Ces éléments alimentent notamment les opérations d'import et de copie, qui peuvent être déclinées par OS : voir [`ImportProject.targets`](../ImportProject.targets) et [`CopyFile.targets`](../CopyFile.targets). Le RID de chaque élément est conservé pour la publication, y compris avec un framework WindowsDesktop, afin de cibler l'architecture demandée plutôt que celle de l'hôte. Il n'est pas toujours transmis aux projets importés : `ImportProject.targets` l'efface notamment lorsque la cible `Build` est explicitement indiquée. Le type d'agent `ZouAgentType` du parent n'est pas transmis comme métadonnée par défaut : chaque agent enfant détermine son propre type.
 
 ## Cross-build
 
@@ -177,6 +178,7 @@ Les diagnostics suivants sont définis dans [`zou.errors.props`](../zou.errors.p
 | `ZOU1007` | `ErrorPlatformRuntimeMismatch` | La plateforme concrète ne correspond pas à `RuntimePlatform`. |
 | `ZOU1008` | `ErrorCrossBuildNeedsPlatform` | Un cross-build d'agent est activé sans architecture déterminée. |
 | `ZOU1009` | `ErrorRuntimePlatformRidMismatch` | Avec `AnyCPU` ou `Any CPU`, `RuntimePlatform` ne correspond pas à l'architecture reconnue du RID d'entrée. |
+| `ZOU1010` | `ErrorWindowsTfmRidMismatch` | Le TFM contient `-windows`, mais le RID explicite ne commence pas par `win`. |
 
 - `zou build <projet> -x arm64 -#` affiche les arguments prévus sans exécuter le build.
 - `zou build <agent> -x arm64 --trace redist` active les traces de redistribution. Pour les agents, `TraceAgentProlog` affiche notamment `DebugBootPlatform`, `Platform`, `RuntimePlatform`, les RID et les indicateurs d'OS.

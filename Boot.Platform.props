@@ -17,9 +17,11 @@ Outputs
     <Platforms>AnyCPU;x86;x64;arm64</Platforms>
     <_ZouInputRuntimeIdentifier>$(RuntimeIdentifier)</_ZouInputRuntimeIdentifier>
     <_ZouLowerRid>$(RuntimeIdentifier.ToLowerInvariant())</_ZouLowerRid>
+    <_ZouLowerTargetFramework>$(TargetFramework.ToLowerInvariant())</_ZouLowerTargetFramework>
     <_ZouRidArchitecture Condition="$(_ZouLowerRid.EndsWith('-x86'))">x86</_ZouRidArchitecture>
     <_ZouRidArchitecture Condition="$(_ZouLowerRid.EndsWith('-x64'))">x64</_ZouRidArchitecture>
     <_ZouRidArchitecture Condition="$(_ZouLowerRid.EndsWith('-arm64'))">arm64</_ZouRidArchitecture>
+    <_ZouWindowsTfmRidMismatch Condition="$(_ZouLowerTargetFramework.Contains('-windows')) And '$(RuntimeIdentifier)' != '' And !$(_ZouLowerRid.StartsWith('win'))">true</_ZouWindowsTfmRidMismatch>
     <PlatformDbgInfo>Platform='$(Platform)', RuntimeIdentifier='$(RuntimeIdentifier)'</PlatformDbgInfo>
   </PropertyGroup>
 
@@ -90,6 +92,7 @@ Outputs
     <Error Condition="'$(_ZouInvalidPlatform)' != ''" Code="$(ErrorUnsupportedPlatformCode)" Text="$([System.String]::Format('$(ErrorUnsupportedPlatform)', '$(_ZouInvalidPlatform)'))" />
     <Error Condition="'$(_ZouRidArchitecture)' != '' And ('$(Platform)' == 'x86' Or '$(Platform)' == 'Win32' Or '$(Platform)' == 'x64' Or '$(Platform)' == 'arm64') And '$(RuntimePlatform)' != '$(_ZouRidArchitecture)'" Code="$(ErrorPlatformRidMismatchCode)" Text="$([System.String]::Format('$(ErrorPlatformRidMismatch)', '$(Platform)', '$(_ZouInputRuntimeIdentifier)'))" />
     <Error Condition="'$(_ZouRidArchitecture)' != '' And ('$(Platform)' == 'AnyCPU' Or '$(Platform)' == 'Any CPU') And '$(RuntimePlatform)' != '$(_ZouRidArchitecture)'" Code="$(ErrorRuntimePlatformRidMismatchCode)" Text="$([System.String]::Format('$(ErrorRuntimePlatformRidMismatch)', '$(RuntimePlatform)', '$(_ZouInputRuntimeIdentifier)'))" />
+    <Error Condition="'$(_ZouWindowsTfmRidMismatch)' == 'true'" Code="$(ErrorWindowsTfmRidMismatchCode)" Text="$([System.String]::Format('$(ErrorWindowsTfmRidMismatch)', '$(TargetFramework)', '$(_ZouInputRuntimeIdentifier)'))" />
     <Error Condition="('$(Platform)' == 'arm64' And '$(RuntimePlatform)' != 'arm64') Or (('$(Platform)' == 'Win32' Or '$(Platform)' == 'x86') And '$(RuntimePlatform)' != 'x86') Or ('$(Platform)' == 'x64' And '$(RuntimePlatform)' != 'x64')" Code="$(ErrorPlatformRuntimeMismatchCode)" Text="$([System.String]::Format('$(ErrorPlatformRuntimeMismatch)', '$(Platform)', '$(RuntimePlatform)'))" />
   </Target>
 

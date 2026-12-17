@@ -101,6 +101,15 @@ class PlatformRuntimeTests(unittest.TestCase):
     def test_rejects_unknown_platform(self):
         self.assert_error(self.run_boot(Platform="arm65"), "ZOU1005", "Unsupported platform 'arm65'")
 
+    def test_rejects_non_windows_rid_for_windows_target_framework(self):
+        for rid in ("linux-x64", "osx-arm64"):
+            with self.subTest(rid=rid):
+                result = self.run_boot(TargetFramework="net8.0-windows10.0.19041.0", RuntimeIdentifier=rid)
+                self.assert_error(result, "ZOU1010", f"TargetFramework 'net8.0-windows10.0.19041.0' is incompatible with non-Windows RuntimeIdentifier '{rid}'")
+
+        self.assert_success(self.run_boot(TargetFramework="net8.0-windows", RuntimeIdentifier="win-x64"))
+        self.assert_success(self.run_boot(TargetFramework="net8.0", RuntimeIdentifier="linux-x64"))
+
     def test_rejects_runtime_platform_changed_after_import(self):
         project = BOOT_PROJECT.replace('<Target Name="Inspect">', '<PropertyGroup><RuntimePlatform>x86</RuntimePlatform></PropertyGroup><Target Name="Inspect">')
         self.assert_error(run_project(project, Platform="arm64"), "ZOU1007", "Platform 'arm64' is incompatible with RuntimePlatform 'x86'")
@@ -164,21 +173,37 @@ class PlatformRuntimeTests(unittest.TestCase):
         self.assert_success(result)
         self.assertIn("RESULT:net9.0|net9.0|win-arm64", result.stdout)
 
-    def test_arm64_windows_framework_removes_imported_rid(self):
+    def test_import_project_does_not_forward_parent_agent_type(self):
         project = f'''<Project>
-<PropertyGroup><CoreTargetFramework>net8.0-windows</CoreTargetFramework><WindowsTargetFramework>net8.0-windows</WindowsTargetFramework><RuntimePlatform>arm64</RuntimePlatform></PropertyGroup>
-<ItemGroup><ImportProject Include="example.csproj"><RuntimeIdentifier>win-arm64</RuntimeIdentifier></ImportProject></ItemGroup>
+<PropertyGroup><ZouAgentType>CSharp</ZouAgentType></PropertyGroup>
+{imported('ImportProject.targets')}
+<ItemGroup><ImportProject Include="child.msbuildproj" /><ImportProject Include="child.csproj" /></ItemGroup>
+<Target Name="Inspect"><Message Importance="high" Text="RESULT:%(ImportProject.Identity)|%(ImportProject.ZouAgentType)|END" /></Target>
+</Project>'''
+        result = run_project(project)
+        self.assert_success(result)
+        self.assertIn("RESULT:child.msbuildproj||END", result.stdout)
+        self.assertIn("RESULT:child.csproj||END", result.stdout)
+
+    def test_windows_framework_preserves_imported_rid_except_for_build(self):
+        project = f'''<Project>
+<PropertyGroup><CoreTargetFramework>net8.0-windows</CoreTargetFramework><FullTargetFramework>net8.0-windows</FullTargetFramework><WindowsTargetFramework>net8.0-windows</WindowsTargetFramework></PropertyGroup>
+<ItemGroup><ImportProject Include="example.csproj"><RuntimeIdentifier>$(TestRid)</RuntimeIdentifier><Targets>$(TestTargets)</Targets></ImportProject></ItemGroup>
 <UsingTask TaskName="MulJoin" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\\Microsoft.Build.Tasks.Core.dll">
 <ParameterGroup><Input ParameterType="Microsoft.Build.Framework.ITaskItem[]" /><Items ParameterType="Microsoft.Build.Framework.ITaskItem[]" /><ItemName ParameterType="System.String" /><Output ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" /></ParameterGroup>
 <Task><Code Type="Fragment" Language="cs"><![CDATA[ Output = Input; ]]></Code></Task>
 </UsingTask>
 {imported('ImportProject.targets')}
-<Target Name="Inspect" DependsOnTargets="ImportProjectCrossBuild"><Message Importance="high" Text="RESULT:%(ImportProject.RedistArm64Framework)|%(ImportProject.RuntimeIdentifier)" /></Target>
+<Target Name="Inspect" DependsOnTargets="ImportProjectCrossBuild"><Message Importance="high" Text="RESULT:%(ImportProject.RuntimeIdentifier)|%(ImportProject.Targets)|END" /></Target>
 </Project>'''
-        result = run_project(project)
-        self.assert_success(result)
-        self.assertIn("RESULT:net8.0-windows|", result.stdout)
-        self.assertNotIn("RESULT:net8.0-windows|win-arm64", result.stdout)
+        for architecture in ("x86", "x64", "arm64"):
+            for target in ("", "Publish", "Build"):
+                with self.subTest(architecture=architecture, target=target):
+                    rid = f"win-{architecture}"
+                    result = run_project(project, RuntimePlatform=architecture, TestRid=rid, TestTargets=target)
+                    self.assert_success(result)
+                    expected_rid = "" if target == "Build" else rid
+                    self.assertIn(f"RESULT:{expected_rid}|{target}|END", result.stdout)
 
 
 if __name__ == "__main__":
