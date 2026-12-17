@@ -14,7 +14,22 @@ To keep them add the following code in the project.pack.msbuildproj:
   <Import Project="Import.targets" />
 
   <Target Name="PackCreateDefault">
-    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCreateDefault(OutDir = $(OutDir))" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCreateDefault(OutDir = $(OutDir), ProjectPath=$(ProjectPath))" />
+
+    <PropertyGroup>
+      <BundleRelativePkgSrcDir>$([MSBuild]::MakeRelative('$(BundleDir)', '$(PackSourceDir)'))</BundleRelativePkgSrcDir>
+      <BundleRelativePkgBinDir>$([MSBuild]::MakeRelative('$(BundleDir)', '$(PkgBinDir)'))</BundleRelativePkgBinDir>
+      <BundleRelativePkgDbgDir>$([MSBuild]::MakeRelative('$(BundleDir)', '$(PkgDbgDir)'))</BundleRelativePkgDbgDir>
+      <RedistFolder Condition="'$(RedistFolder)' == ''">@(ImportProject->WithMetadataValue('PackSourceDir', '$(PackSourceDir)')->'%(RedistFolder)')</RedistFolder>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(RedistFolder)' != ''">
+      <BundleRelativePkgSrcDir>$(BundleRelativePkgSrcDir)$(RedistFolder)</BundleRelativePkgSrcDir>
+      <BundleRelativePkgBinDir>$(BundleRelativePkgBinDir)$(RedistFolder)</BundleRelativePkgBinDir>
+      <BundleRelativePkgDbgDir>$(BundleRelativePkgDbgDir)$(RedistFolder)</BundleRelativePkgDbgDir>
+    </PropertyGroup>
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)$(BundleRelativePkgSrcDir)" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)-> $(White)$(BundleRelativePkgBinDir)" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)-> $(White)$(BundleRelativePkgDbgDir)" />
 
     <!-- Default includes and excludes -->
     <ItemGroup>
@@ -119,6 +134,7 @@ To keep them add the following code in the project.pack.msbuildproj:
     <ItemGroup Condition="$(Sign)">
       <SignFolder Include="@(PkgBinWinDir)" />
     </ItemGroup>
+    <Message Importance="high" Text="$(Separator)" />
   </Target>
 
   <Target Name="PackClean" BeforeTargets="Clean" DependsOnTargets="PackDeleteAll;ImportProjectClean">
