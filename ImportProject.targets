@@ -79,16 +79,6 @@
         <UseMsBuildTask Condition="'%(ImportProject.UseMsBuildTask)' == ''">false</UseMsBuildTask>
       </ImportProject>
 
-      <!--
-      Set default redistribution frameworks only for C# projects (avoid a publish of other project types).
-      For redistribution projects, the target framework is deduced from the redistribution framework
-      and the publish target is used if the target framework is defined (see Redist.ImportProject.targets)
-      -->
-      <ImportProject>
-        <RedistX86Framework Condition="'%(ImportProject.RedistX86Framework)' == '' And '%(Extension)' == '.csproj'">$(FullTargetFramework)</RedistX86Framework>
-        <RedistX64Framework Condition="'%(ImportProject.RedistX64Framework)' == '' And '%(Extension)' == '.csproj'">$(CoreTargetFramework)</RedistX64Framework>
-        <RedistArm64Framework Condition="'%(ImportProject.RedistArm64Framework)' == '' And '%(Extension)' == '.csproj'">$(CoreTargetFramework)</RedistArm64Framework>
-      </ImportProject>
       <!-- Get default platform from runtime identifier -->
       <ImportProject>
         <Platform Condition="'%(ImportProject.Platform)' == '' And $([System.String]::new(%(ImportProject.RuntimeIdentifier)).EndsWith('x86'))">x86</Platform>

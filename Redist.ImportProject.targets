@@ -30,7 +30,9 @@ Outputs:
 -->
 <Project>
 
-  <Target Name="RedistImportProjectInit" DependsOnTargets="ImportProjectCrossBuild" >
+  <Target Name="RedistImportProjectInit" DependsOnTargets="ImportProjectCrossBuild;_ZouRedistPrepare;_ZouFindWindowsOnlyProjects;_ZouRemoveWindowsOnlyVariants" />
+
+  <Target Name="_ZouRedistPrepare">
     <Message Condition="'$(ZouDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] RedistImportProjectInit(Platform=$(Platform))" />
     <ItemGroup>
       <!-- Setup defaults -->
@@ -43,16 +45,16 @@ Outputs:
         <PublishUrl Condition="'%(ImportProject.PublishUrl)' == ''">%(ImportProject.OutDir)</PublishUrl>
       </ImportProject>
 
-      <!-- x86|AnyCPU -->
-      <ImportProject Condition="!$(BareTargetFramework.StartsWith('netstandard')) And '$(RuntimePlatform)' == 'x86'">
+      <!-- x86 -->
+      <ImportProject Condition="'$(RuntimePlatform)' == 'x86'">
         <BareTargetFramework Condition="'%(ImportProject.RedistX86Framework)' != ''">%(ImportProject.RedistX86Framework)</BareTargetFramework>
       </ImportProject>
       <!-- x64 -->
-      <ImportProject Condition="!$(BareTargetFramework.StartsWith('netstandard')) And '$(RuntimePlatform)' == 'x64'">
+      <ImportProject Condition="'$(RuntimePlatform)' == 'x64'">
         <BareTargetFramework Condition="'%(ImportProject.RedistX64Framework)' != ''">%(ImportProject.RedistX64Framework)</BareTargetFramework>
       </ImportProject>
       <!-- arm64 -->
-      <ImportProject Condition="!$(BareTargetFramework.StartsWith('netstandard')) And '$(RuntimePlatform)' == 'arm64'">
+      <ImportProject Condition="'$(RuntimePlatform)' == 'arm64'">
         <BareTargetFramework Condition="'%(ImportProject.RedistArm64Framework)' != ''">%(ImportProject.RedistArm64Framework)</BareTargetFramework>
       </ImportProject>
 
@@ -60,6 +62,36 @@ Outputs:
       <ImportProject>
         <RuntimeType Condition="'%(ImportProject.RuntimeType)' == ''">Core</RuntimeType>
       </ImportProject>
+    </ItemGroup>
+
+    <!-- Windows-only projects are incompatible with non-Windows runtimes. Prepare to skip them. -->
+    <ItemGroup Condition="'$(CrossBuild)' == 'true' And '$(SkipCrossBuild)' != 'true'">
+      <_ZouFrameworkProbe Include="@(ImportProject)"
+                          Condition="'%(ImportProject.Extension)' == '.csproj' And '%(ImportProject.RuntimeOs)' != '' And '%(ImportProject.RuntimeOs)' != 'win' And '%(ImportProject.RuntimeIdentifier)' != '' And !$([System.String]::Copy('%(ImportProject.RuntimeIdentifier)').ToLowerInvariant().StartsWith('win'))" />
+    </ItemGroup>
+    <AddBuildOptions Projects="@(_ZouFrameworkProbe)" Condition="'@(_ZouFrameworkProbe)' != ''">
+      <Output TaskParameter="ProjectsOutput" ItemName="_ZouFrameworkProbeOptions" />
+    </AddBuildOptions>
+  </Target>
+
+  <!-- Windows-only projects are incompatible with non-Windows runtimes. Find them. -->
+  <Target Name="_ZouFindWindowsOnlyProjects" Condition="'@(_ZouFrameworkProbeOptions)' != ''" Outputs="%(_ZouFrameworkProbeOptions.Identity);%(_ZouFrameworkProbeOptions.Properties)">
+    <MSBuild Projects="%(_ZouFrameworkProbeOptions.Identity)" Targets="GetTargetFrameworks" Properties="%(_ZouFrameworkProbeOptions.Properties);_ZouFrameworkProbe=true">
+      <Output TaskParameter="TargetOutputs" ItemName="_ZouProbeResult" />
+    </MSBuild>
+    <PropertyGroup>
+      <_ZouProbeFrameworks>@(_ZouProbeResult->'%(TargetFrameworks)')</_ZouProbeFrameworks>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ZouSkipProject Include="@(_ZouFrameworkProbeOptions)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_ZouProbeFrameworks)', '(?i)^[^;]+-windows[^;]*(;[^;]+-windows[^;]*)*$'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Windows-only projects are incompatible with non-Windows runtimes. Remove them. -->
+  <Target Name="_ZouRemoveWindowsOnlyVariants">
+    <Message Condition="'@(_ZouSkipProject)' != ''" Importance="high" Text="$(Brown)Skipping $(NC)%(_ZouSkipProject.Identity)$(Brown) for $(NC)%(_ZouSkipProject.RuntimeOs)$(Brown): resolved target framework is Windows-only.$(NC)" />
+    <ItemGroup>
+      <ImportProject Remove="@(_ZouSkipProject)" MatchOnMetadata="FullPath;RuntimeOs;RuntimeIdentifier;BareTargetFramework" />
     </ItemGroup>
   </Target>
 

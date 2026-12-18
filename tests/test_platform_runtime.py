@@ -109,6 +109,7 @@ class PlatformRuntimeTests(unittest.TestCase):
 
         self.assert_success(self.run_boot(TargetFramework="net8.0-windows", RuntimeIdentifier="win-x64"))
         self.assert_success(self.run_boot(TargetFramework="net8.0", RuntimeIdentifier="linux-x64"))
+        self.assert_error(self.run_boot(TargetFramework="net8.0-windows", RuntimeIdentifier="osx-x64", CrossBuild="true"), "ZOU1010", "incompatible with non-Windows RuntimeIdentifier")
 
     def test_rejects_runtime_platform_changed_after_import(self):
         project = BOOT_PROJECT.replace('<Target Name="Inspect">', '<PropertyGroup><RuntimePlatform>x86</RuntimePlatform></PropertyGroup><Target Name="Inspect">')
@@ -196,6 +197,54 @@ class PlatformRuntimeTests(unittest.TestCase):
         result = run_project(custom_project)
         self.assert_success(result)
         self.assertIn("RESULT:net9.0|net9.0|win-arm64", result.stdout)
+
+    def test_cross_build_skips_non_windows_variants_for_resolved_windows_framework(self):
+        with tempfile.TemporaryDirectory(prefix="zou-tfm-test-") as temp:
+            temp = pathlib.Path(temp)
+            windows = temp / "windows.csproj"
+            windows_build = temp / "windows-build.csproj"
+            portable = temp / "portable.csproj"
+            for path, tfm in ((windows, "net8.0-windows10.0.19041.0"), (windows_build, "net8.0-windows"), (portable, "net8.0")):
+                path.write_text(f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>{tfm}</TargetFramework></PropertyGroup>{imported("Boot.Platform.props")}</Project>', encoding="utf-8")
+            project = f'''<Project>
+<PropertyGroup><CoreTargetFramework>net8.0</CoreTargetFramework><FullTargetFramework>net48</FullTargetFramework><RuntimePlatform>$(TestArchitecture)</RuntimePlatform><CrossBuild>$(TestCrossBuild)</CrossBuild><SkipCrossBuild>$(TestSkipCrossBuild)</SkipCrossBuild></PropertyGroup>
+<ItemGroup>
+  <ImportProject Include={quoteattr(str(windows))}><RuntimeOs>win</RuntimeOs><RuntimeIdentifier>win-$(TestArchitecture)</RuntimeIdentifier></ImportProject>
+  <ImportProject Include={quoteattr(str(windows))}><RuntimeOs>osx</RuntimeOs><RuntimeIdentifier>osx-$(TestArchitecture)</RuntimeIdentifier></ImportProject>
+  <ImportProject Include={quoteattr(str(windows))}><RuntimeOs>linux</RuntimeOs><RuntimeIdentifier>linux-$(TestArchitecture)</RuntimeIdentifier></ImportProject>
+  <ImportProject Include={quoteattr(str(windows_build))}><RuntimeOs>linux</RuntimeOs><Targets>Build</Targets></ImportProject>
+  <ImportProject Include={quoteattr(str(portable))}><RuntimeOs>linux</RuntimeOs><RuntimeIdentifier>linux-$(TestArchitecture)</RuntimeIdentifier></ImportProject>
+  <ImportProject Include="other.vcxproj"><RuntimeOs>linux</RuntimeOs></ImportProject>
+</ItemGroup>
+<UsingTask TaskName="AddBuildOptions" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\\Microsoft.Build.Tasks.Core.dll">
+<ParameterGroup><Projects ParameterType="Microsoft.Build.Framework.ITaskItem[]" /><ProjectsOutput ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" /></ParameterGroup>
+<Task><Code Type="Fragment" Language="cs"><![CDATA[
+ProjectsOutput = Projects.Select(p => {{ var item = new Microsoft.Build.Utilities.TaskItem(p); item.SetMetadata("Properties", "BareTargetFramework=" + p.GetMetadata("BareTargetFramework") + ";RuntimeIdentifier=" + p.GetMetadata("RuntimeIdentifier")); return (Microsoft.Build.Framework.ITaskItem)item; }}).ToArray();
+]]></Code></Task></UsingTask>
+{imported('ImportProject.targets')}
+{imported('Redist.ImportProject.targets')}
+<Target Name="ImportProjectCrossBuild" DependsOnTargets="ImportProjectInit" />
+<Target Name="Inspect" DependsOnTargets="RedistImportProjectInit"><Message Importance="high" Text="RESULT:%(ImportProject.Filename)|%(ImportProject.RuntimeOs)|%(ImportProject.RuntimeIdentifier)|%(ImportProject.BareTargetFramework)" /></Target>
+</Project>'''
+            for architecture in ("x64", "arm64"):
+                with self.subTest(architecture=architecture):
+                    result = run_project(project, TestArchitecture=architecture, TestCrossBuild="true")
+                    self.assert_success(result)
+                    self.assertIn(f"RESULT:windows|win|win-{architecture}|net8.0", result.stdout)
+                    self.assertNotIn("RESULT:windows|osx|", result.stdout)
+                    self.assertNotIn("RESULT:windows|linux|", result.stdout)
+                    self.assertIn("RESULT:windows-build|linux||net8.0", result.stdout)
+                    self.assertIn(f"RESULT:portable|linux|linux-{architecture}|net8.0", result.stdout)
+                    self.assertIn("RESULT:other|linux|", result.stdout)
+                    self.assertIn("for osx: resolved target framework is Windows-only", result.stdout)
+                    self.assertIn("for linux: resolved target framework is Windows-only", result.stdout)
+
+            for cross, skip in (("false", "false"), ("true", "true")):
+                with self.subTest(cross=cross, skip=skip):
+                    result = run_project(project, TestArchitecture="x64", TestCrossBuild=cross, TestSkipCrossBuild=skip)
+                    self.assert_success(result)
+                    self.assertIn("RESULT:windows|osx|osx-x64|net8.0", result.stdout)
+                    self.assertIn("RESULT:windows|linux|linux-x64|net8.0", result.stdout)
 
     def test_import_project_does_not_forward_parent_agent_type(self):
         project = f'''<Project>
