@@ -24,6 +24,7 @@ Les exemples supposent qu'aucune autre propriété ne modifie les résultats dé
 | `Platform=AnyCPU`, `RuntimePlatform=x64`, `RuntimeIdentifier=win-arm64` | Erreur `ZOU1009` : architectures incompatibles. |
 | `Platform=x64`, `RuntimeIdentifier=win-arm64` | Erreur `ZOU1006` : architectures incompatibles. |
 | `TargetFramework=net8.0-windows`, `RuntimeIdentifier=linux-x64` | Erreur `ZOU1010` : un TFM Windows ne peut pas être publié avec un RID non-Windows. |
+| Agent, `CrossBuild=true`, sans plateforme, architecture ni RID | `Platform=x64` et `RuntimePlatform=x64` ; Windows, macOS et Linux sont sélectionnés. |
 | Agent, `CrossBuild=true`, `Platform=arm64` | Les OS Windows, macOS et Linux sont sélectionnés. |
 | Agent, `CrossBuild=true`, `Platform=x86` | Windows est sélectionné ; macOS et Linux ne le sont pas. |
 | Agent, `CrossBuild=true`, `Platform=AnyCPU`, `RuntimeIdentifier=linux-x64` | `RuntimePlatform=x64` ; Windows, macOS et Linux sont sélectionnés. |
@@ -131,6 +132,7 @@ Ces éléments alimentent notamment les opérations d'import et de copie, qui pe
 
 - `CrossBuild` vaut `false` par défaut. Il est forcé à `false` dans Visual Studio et pour les projets sans `ZouAgentType`.
 - `SkipCrossBuild=true` désactive temporairement le cross-build pendant le calcul des indicateurs, puis la valeur précédente de `CrossBuild` est restaurée.
+- Pour un cross-build effectif, si `Platform`, `RuntimePlatform` et `RuntimeIdentifier` sont vides après l'import de `Boot.Platform.props`, `Boot.CrossBuild.props` définit `Platform` et `RuntimePlatform` à `x64`. Une architecture explicite ou déduite d'un RID reconnu est conservée.
 - En l'absence de cross-build, l'OS est sélectionné à partir du préfixe du RID ou, si celui-ci est vide, à partir de l'OS hôte.
 - macOS et Linux ne sont sélectionnés que si `RuntimePlatform` se termine par `64`. Cette condition couvre `x64` et `arm64`, mais pas `x86` ni une valeur vide.
 - Pour un agent avec `CrossBuild=true` et `RuntimePlatform=arm64`, les indicateurs des trois OS peuvent être activés, conduisant aux éléments de runtime Windows, macOS et Linux correspondants. Avec `x86`, seule la branche Windows peut être activée par ces règles.
@@ -155,11 +157,12 @@ Pour ARM64, la métadonnée `RedistArm64Framework` définit le framework de redi
 
 ## Utilisation avec `zou build`
 
-La commande `zou build` ne fixe pas de plateforme par défaut. Cela ne signifie pas que `Platform` sera vide lors de l'import : la solution, le projet, le SDK ou d'autres fichiers peuvent déjà l'avoir défini.
+La commande `zou build` ne fixe pas elle-même de plateforme par défaut. Cela ne signifie pas que `Platform` sera vide lors de l'import : la solution, le projet, le SDK ou d'autres fichiers peuvent déjà l'avoir défini. Pour un agent avec `--cross`, les imports zou choisissent `x64` si la plateforme, l'architecture et le RID sont tous absents.
 
 ```powershell
 zou build projet.sln -x arm64
 zou build projet.sln -c "Debug;Release" -x "x64;arm64"
+zou build agent.msbuildproj --cross
 zou build agent.msbuildproj -x arm64 --cross
 ```
 

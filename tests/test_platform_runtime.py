@@ -124,11 +124,35 @@ class PlatformRuntimeTests(unittest.TestCase):
         self.assert_error(result, "ZOU1005", "Unsupported platform 'arm65'")
         self.assertNotIn("MSB4011", result.stdout + result.stderr)
         project = f'<Project>{imported("Boot.CrossBuild.props")}<Target Name="Inspect" /></Project>'
-        self.assert_error(run_project(project, ZouAgentType="CSharp", CrossBuild="true"), "ZOU1008", "CrossBuild requires an architecture")
+        self.assert_error(run_project(project, ZouAgentType="CSharp", CrossBuild="true", Platform="AnyCPU"), "ZOU1008", "CrossBuild requires an architecture")
+
+    def test_cross_build_defaults_to_x64_only_when_architecture_unspecified(self):
+        project = BOOT_PROJECT.replace('</Target>', '<Message Importance="high" Text="RUNTIME:%(RuntimeOs.Identity)|%(RuntimeOs.RuntimeIdentifier)|%(RuntimeOs.RuntimeFolder)" /></Target>')
+        result = run_project(project, ZouAgentType="CSharp", CrossBuild="true")
+        self.assert_success(result)
+        self.assertIn("RESULT:x64|x64||true|true|true", result.stdout)
+        for os in ("win", "osx", "linux"):
+            self.assertIn(f"RUNTIME:{os}|{os}-x64|{os}-x64", result.stdout)
+
+        result = self.run_boot(ZouAgentType="CSharp", CrossBuild="true", RuntimePlatform="arm64")
+        self.assert_success(result)
+        self.assertIn("RESULT:|arm64||true|true|true", result.stdout)
+        result = self.run_boot(ZouAgentType="CSharp", CrossBuild="true", RuntimeIdentifier="win-arm64")
+        self.assert_success(result)
+        self.assertIn("RESULT:arm64|arm64|win-arm64|true|true|true", result.stdout)
+        self.assert_error(self.run_boot(ZouAgentType="CSharp", CrossBuild="true", RuntimeIdentifier="browser-wasm"), "ZOU1008", "CrossBuild requires an architecture")
+
+        for properties in ({"ZouAgentType": "CSharp", "CrossBuild": "false"},
+                           {"ZouAgentType": "CSharp", "CrossBuild": "true", "SkipCrossBuild": "true"},
+                           {"ZouAgentType": "CSharp", "CrossBuild": "true", "BuildingInsideVisualStudio": "true"},
+                           {"CrossBuild": "true"}):
+            with self.subTest(properties=properties):
+                result = self.run_boot(**properties)
+                self.assert_success(result)
+                self.assertIn("RESULT:|||", result.stdout)
 
     def test_cross_build_requires_architecture_only_when_effective(self):
         self.assert_error(self.run_boot(ZouAgentType="CSharp", CrossBuild="true", Platform="AnyCPU"), "ZOU1008", "CrossBuild requires an architecture")
-        self.assert_error(self.run_boot(ZouAgentType="CSharp", CrossBuild="true"), "ZOU1008", "CrossBuild requires an architecture")
         self.assert_success(self.run_boot(ZouAgentType="CSharp", CrossBuild="true", SkipCrossBuild="true", Platform="AnyCPU"))
         self.assert_success(self.run_boot(ZouAgentType="CSharp", CrossBuild="true", BuildingInsideVisualStudio="true", Platform="AnyCPU"))
         self.assert_success(self.run_boot(CrossBuild="true", Platform="AnyCPU"))
