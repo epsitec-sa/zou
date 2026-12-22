@@ -32,7 +32,8 @@ Outputs
   see https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-tool-pack-publish
   -->
   <PropertyGroup Condition="!$(RuntimeIdentifier.StartsWith('browser')) And '$(PackAsTool)' != 'true'">
-    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == ''">win-x86;win-x64;win-arm64;osx-x64;osx-arm64;linux-x64;linux-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == ''">win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="!$(TargetFramework.EndsWith('-windows'))">$(RuntimeIdentifiers);osx-x64;osx-arm64;linux-x64;linux-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <!-- Supported RuntimeIdentifier prefix  -->
@@ -57,7 +58,7 @@ Outputs
       </PropertyGroup>
     </Otherwise>
   </Choose>
-  
+
   <!-- RuntimeOs and RuntimeFolder properties -->
   <PropertyGroup Condition="'$(ZouAgentType)' == ''">
     <RuntimeOs Condition="$([MSBuild]::IsOsPlatform(Windows))">win</RuntimeOs>
@@ -66,7 +67,7 @@ Outputs
     <RuntimeFolder Condition="'$(RuntimePlatform)' == ''">$(RuntimeOs)</RuntimeFolder>
     <RuntimeFolder Condition="'$(RuntimePlatform)' != ''">$(RuntimeOs)-$(RuntimePlatform)</RuntimeFolder>
   </PropertyGroup>
-  
+
   <!-- RuntimeOs items -->
   <ItemGroup Condition="'$(ZouAgentType)' != ''">
     <RuntimeOs Condition="$(BuildWin)" Include="win">

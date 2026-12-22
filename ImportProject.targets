@@ -4,14 +4,14 @@
   <PropertyGroup>
     <ImportProjectTargetsImported>true</ImportProjectTargetsImported>
   </PropertyGroup>
-  
+
   <Import Project="Sign.targets" Condition="'$(SignTargetsImported)' == ''" />
 
   <PropertyGroup>
     <Verbosity Condition="'$(Verbosity)' == ''">minimal</Verbosity>
     <Configuration>Debug</Configuration>
   </PropertyGroup>
-  
+
   <!--
   Define imported projects default metadata
   Forward properties to nested commands
@@ -23,7 +23,7 @@
 
       <!-- Layout -->
       <AsmDir Condition="'$(ZouAgentType)' == 'Cpp'">$(AsmDir)</AsmDir>
-      
+
       <WorkDir          >$(WorkDir)</WorkDir>
       <OutDir           >$(OutDir)</OutDir>
       <PublishDir       >$(PublishDir)</PublishDir>
@@ -61,7 +61,7 @@
       RuntimeType defines which build application is used:
         - Full -> 'msbuild'
         - Core -> 'dotnet build'
-      
+
       Force 'msbuild' usage on Windows for:
         - C++ projects and solution
       -->
@@ -79,16 +79,6 @@
         <UseMsBuildTask Condition="'%(ImportProject.UseMsBuildTask)' == ''">false</UseMsBuildTask>
       </ImportProject>
 
-      <!--
-      Set default redistribution frameworks only for C# projects (avoid a publish of other project types).
-      For redistribution projects, the target framework is deduced from the redistribution framework
-      and the publish target is used if the target framework is defined (see Redist.ImportProject.targets)
-      -->
-      <ImportProject>
-        <RedistX86Framework Condition="'%(ImportProject.RedistX86Framework)' == '' And '%(Extension)' == '.csproj'">$(FullTargetFramework)</RedistX86Framework>
-        <RedistX64Framework Condition="'%(ImportProject.RedistX64Framework)' == '' And '%(Extension)' == '.csproj'">$(CoreTargetFramework)</RedistX64Framework>
-        <RedistArmFramework Condition="'%(ImportProject.RedistArmFramework)' == '' And '%(Extension)' == '.csproj'">$(CoreTargetFramework)</RedistArmFramework>
-      </ImportProject>
       <!-- Get default platform from runtime identifier -->
       <ImportProject>
         <Platform Condition="'%(ImportProject.Platform)' == '' And $([System.String]::new(%(ImportProject.RuntimeIdentifier)).EndsWith('x86'))">x86</Platform>
@@ -113,12 +103,9 @@
       <ImportProject Include="@(_ImportProject)" />
       <_ImportProject Remove="@(_ImportProject)" />
 
-      <!-- Do not forward RID if Build target is specified or if its a WindowsDesktop app -->
+      <!-- Do not forward RID if a Build target is specified. -->
       <ImportProject>
         <RuntimeIdentifier Condition="'%(ImportProject.Targets)' != '' And $([System.String]::new('%(ImportProject.Targets)').IndexOf('Build', StringComparison.OrdinalIgnoreCase)) >= 0" />
-        <RuntimeIdentifier Condition="'$(RuntimePlatform)' == 'x64'   And '%(ImportProject.RedistX64Framework)' == '$(WindowsTargetFramework)'" />
-        <RuntimeIdentifier Condition="'$(RuntimePlatform)' == 'x86'   And '%(ImportProject.RedistX86Framework)' == '$(WindowsTargetFramework)'" />
-        <RuntimeIdentifier Condition="'$(RuntimePlatform)' == 'arm64' And '%(ImportProject.RedistArmFramework)' == '$(WindowsTargetFramework)'" />
       </ImportProject>
     </ItemGroup>
 
@@ -172,7 +159,7 @@
         <Options Condition="'%(MSBuildProject.Verbosity)' != ''">%(Options) -v:%(MSBuildProject.Verbosity)</Options>
       </MSBuildProject>
       <MSBuildProject>
-        <Options Condition="'%(MSBuildProject.RuntimeType)' == 'Full'">%(Options) -t:Restore</Options>
+        <Options Condition="'%(MSBuildProject.RuntimeType)' == 'Full'">%(Options) -restore</Options>
       </MSBuildProject>
       <MSBuildProject>
         <Options Condition="'%(MSBuildProject.RuntimeType)' == 'Full' And Exists('%(RootDir)%(Directory)packages.config')">%(Options) -p:RestorePackagesConfig=true</Options>
@@ -186,7 +173,7 @@
 
       <!-- Compute Prefix: [Release|win-x64|Core]  -->
       <MSBuildProject>
-        <Prefix Condition="'%(MSBuildProject.Prefix)' == '' And '%(RuntimeIdentifier)' == '' And '$(Platform)' == ''" >$(Configuration)|custom</Prefix>
+        <Prefix Condition="'%(MSBuildProject.Prefix)' == '' And '%(RuntimeIdentifier)' == '' And '$(Platform)' == ''" >$(Configuration)|auto</Prefix>
       </MSBuildProject>
       <MSBuildProject>
         <Prefix Condition="'%(MSBuildProject.Prefix)' == '' And '%(RuntimeIdentifier)' == '' And '$(Platform)' != '' And '%(RuntimeOs)' != ''">$(Configuration)|%(RuntimeOs)-$(Platform)</Prefix>
@@ -208,18 +195,18 @@
   <!-- Target batching -->
   <Target Name="ImportProjectClean" Condition="@(ImportProject->Count()) > 0" DependsOnTargets="CreateMSBuildProjects" Returns="%(MSBuildProject.Identity)">
     <Message Condition="'$(ImportDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] ImportProjectClean.Begin(MSBuildRuntimeType=$(MSBuildRuntimeType), TargetFrameworks=$(TargetFrameworks))" />
-    
-    <Message Condition="'%(RuntimeIdentifier)' == '' And '$(Platform)' == ''" Importance="high" Text="$(L2m)[$(Configuration)|custom] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
+
+    <Message Condition="'%(RuntimeIdentifier)' == '' And '$(Platform)' == ''" Importance="high" Text="$(L2m)[$(Configuration)|auto] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
     <Message Condition="'%(RuntimeIdentifier)' == '' And '$(Platform)' != ''" Importance="high" Text="$(L2m)[$(Configuration)|$(Platform)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
     <Message Condition="'%(RuntimeIdentifier)' != ''"                         Importance="high" Text="$(L2m)[$(Configuration)|%(RuntimeIdentifier)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
 
     <Delete Files="%(MSBuildProject.RootDir)%(Directory)\obj\project.assets.json" />
 
     <MSBuild Projects="%(MSBuildProject.Identity)" Targets="Clean" Properties="%(Properties)" ContinueOnError="WarnAndContinue" BuildInParallel="true" />
-    
+
     <Message Condition="'$(ImportDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] ImportProjectClean.End" />
   </Target>
-  
+
   <!-- ================ ImportProject ================ -->
 
   <Target Name="ImportProject" Condition="$(BuildAny) And @(ImportProject->Count()) > 0" DependsOnTargets="UpdateMSBuildProjects" Returns="%(MSBuildProject.Identity)">
@@ -251,13 +238,13 @@
         <MSBuild Projects="%(MSBuildProject.Identity)" Targets="Build" Properties="%(Properties)" />
     Instead with use the Exec task which starts the MSBuild process.
     -->
-    
+
     <Message Condition="!%(MSBuildProject.UseMSBuildTask) And '$(ZouCmd)' == 'true'" Importance="high" Text='$(CmdPrompt)$(T2)%(Command)$(XC) %(Options) "%(MSBuildProject.Identity)"' />
     <Exec    Condition="!%(MSBuildProject.UseMSBuildTask)" Command='%(Command) %(Options) "%(MSBuildProject.Identity)"' />
 
     <Message Condition="%(MSBuildProject.UseMSBuildTask) And '$(ZouCmd)' == 'true'" Importance="high" Text='$(CmdPrompt)$(T2)MSBuild$(XC) Projects="%(MSBuildProject.Identity)" Properties="%(Properties)"' />
     <MSBuild Condition="%(MSBuildProject.UseMSBuildTask)" Targets="Build" Projects="%(MSBuildProject.Identity)" Properties="%(Properties)" />
-    
+
     <CallTarget Targets="_DeleteLastBuildState" Condition="'$(BuildingInsideVisualStudio)'=='true'" />
 
     <Message Importance="high" Text="$(L1e)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)%(FileName)%(Extension)$(NC)" />

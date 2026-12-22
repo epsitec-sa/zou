@@ -1,15 +1,21 @@
 <!--
 Inputs
   BuildingInsideVisualStudio
-  RuntimePlatform
+  [Platform]
+  [RuntimePlatform]
+  [RuntimeIdentifier]
   [SkipCrossBuild]
   [CrossBuild]
 Outputs
+  Platform
+  RuntimePlatform
   BuildWin
   BuildOsx
   BuildLinux
 -->
-<Project TreatAsLocalProperty="CrossBuild;BuildWin;BuildOsx;BuildLinux">
+<Project InitialTargets="BootCrossBuildCheck" TreatAsLocalProperty="CrossBuild;Platform;RuntimePlatform;BuildWin;BuildOsx;BuildLinux">
+
+  <Import Project="zou.errors.props" Condition="'$(ZouErrorsImported)' == ''" />
 
   <PropertyGroup>
     <!-- Do not cross-build inside Visual Studio -->
@@ -27,8 +33,15 @@ Outputs
     <CrossBuild>false</CrossBuild>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(CrossBuild)' == 'true' And '$(Platform)' == '' And '$(RuntimePlatform)' == '' And '$(RuntimeIdentifier)' == ''">
+    <Platform>x64</Platform>
+    <RuntimePlatform>x64</RuntimePlatform>
+  </PropertyGroup>
+
   <!-- Compute cross-build outputs -->
   <PropertyGroup>
+    <_ZouCrossBuildNeedsPlatform>false</_ZouCrossBuildNeedsPlatform>
+    <_ZouCrossBuildNeedsPlatform Condition="'$(CrossBuild)' == 'true' And '$(RuntimePlatform)' == ''">true</_ZouCrossBuildNeedsPlatform>
     <BuildWin  >false</BuildWin>
     <BuildOsx  >false</BuildOsx>
     <BuildLinux>false</BuildLinux>
@@ -56,5 +69,9 @@ Outputs
       <CrossBuild>$(CrossBuild)</CrossBuild>
     </ImportProject>
   </ItemDefinitionGroup>
+
+  <Target Name="BootCrossBuildCheck" Condition="'$(_ZouCrossBuildNeedsPlatform)' == 'true'">
+    <Error Code="$(ErrorCrossBuildNeedsPlatformCode)" Text="$(ErrorCrossBuildNeedsPlatform)" />
+  </Target>
 
 </Project>

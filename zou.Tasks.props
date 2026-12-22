@@ -1,5 +1,5 @@
 <Project InitialTargets="TraceZouTasksProps">
-  
+
   <PropertyGroup>
     <ZouTasksDebugDllPath>$(MSBuildThisFileDirectory)Tasks\bin\Debug\netstandard2.0\Tasks.dll</ZouTasksDebugDllPath>
     <ZouTasksBinzDllPath>$(ZouBinzDir)tasks\Tasks.dll</ZouTasksBinzDllPath>
@@ -10,7 +10,7 @@
 
   <!--
     Import the appropriate tasks based on whether TaskHostFactory is enabled.
-    
+
     - Out of process tasks should be used only when building 'Tasks.csproj' so that MSBuild can load the tasks in a separate process to avoid file in use issues.
     - Out of process tasks should not be used when building normal projects, due to issues with the 'ItemDefinitionGroup' not being forwarded to the out of process task host.
   -->
@@ -30,7 +30,7 @@
       <Code Type="Fragment" Language="cs">
         <![CDATA[
   string name = System.IO.Path.GetFileNameWithoutExtension(FilePath);
-  Log.LogMessage("Starting {0}...", name);        
+  Log.LogMessage("Starting {0}...", name);
   System.Diagnostics.ProcessStartInfo processStartInfo = new System.Diagnostics.ProcessStartInfo(FilePath, Arguments);
   processStartInfo.UseShellExecute = true;
   processStartInfo.WorkingDirectory = WorkingDirectory;
@@ -40,7 +40,7 @@
       </Code>
     </Task>
   </UsingTask>
-  
+
   <Target Name="TraceZouTasksProps" Condition="'$(ZouTasksDebug)' == 'true' Or '$(MSBuildProjectFile)' == '$(MSBuildThisFile)'">
     <Message Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)')) ($(BundleRelativeProjectPath))$(NC)" />
 

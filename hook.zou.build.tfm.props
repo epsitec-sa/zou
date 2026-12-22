@@ -1,5 +1,5 @@
 <Project InitialTargets="TraceHookZouBuildTfmProps">
-  
+
   <!-- Import the first 'zou.build.tfm.props' found in the local project directory or above -->
   <PropertyGroup>
     <ZouBuildTfmProps>$([MSBuild]::GetPathOfFileAbove('zou.build.tfm.props', '$(MSBuildProjectDirectory)'))</ZouBuildTfmProps>
@@ -7,9 +7,9 @@
   <Import Project="$(ZouBuildTfmProps)" Condition="Exists('$(ZouBuildTfmProps)')" />
 
   <Target Name="TraceHookZouBuildTfmProps" Condition="'$(HookDebug)' == 'true'">
-    <Message Importance="high" Text=" " />
     <Message Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)')) ($(BundleRelativeProjectPath))$(NC)" />
 
     <Message Importance="high" Text="ZouBuildTfmProps = $(ZouBuildTfmProps)" />
+    <Message Importance="high" Text=" " />
   </Target>
 </Project>

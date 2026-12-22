@@ -10,8 +10,7 @@ Summary:
   # hook.zou.build.redist.props
 
 -->
-<Project InitialTargets="TraceAgentEpilog"
-         TreatAsLocalProperty="TargetDir;OutputPath;IntermediateOutputPath">
+<Project TreatAsLocalProperty="TargetDir;OutputPath;IntermediateOutputPath">
 
   <!-- Ensure following properties are initialized for all zou agents -->
   <PropertyGroup>
@@ -38,30 +37,4 @@ Summary:
 
   <Import Project="Redist.props" />
 
-  <Target Name="TraceAgentEpilog" Condition="'$(RedistDebug)' == 'true' Or '$(MSBuildProjectFile)' == '$(MSBuildThisFile)'">
-    <Message Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)')) ($(BundleRelativeProjectPath))$(NC)" />
-
-    <Message Importance="high" Text="ZouAgentType             = $(ZouAgentType)" />
-    <Message Importance="high" Text="Configuration            = $(Configuration)" />
-    <Message Importance="high" Text="Platform                 = $(Platform)" />
-    <Message Importance="high" Text="PlatformToolset          = $(PlatformToolset)" />
-    <Message Importance="high" Text="VCToolsVersion           = $(VCToolsVersion)" />
-    <Message Importance="high" Text="OutDir                   = $(OutDir)" />
-    <Message Importance="high" Text="PublishDir               = $(PublishDir)" />
-    <Message Importance="high" Text="PublishUrl               = $(PublishUrl)" />
-    <Message Importance="high" Text="TargetDir                = $(TargetDir)" />
-    <Message Importance="high" Text="OutputPath               = $(OutputPath)" />
-    <Message Importance="high" Text="IntDir                   = $(IntDir)" />
-    <Message Importance="high" Text="IntermediateOutputPath   = $(IntermediateOutputPath)" />
-    <Message Importance="high" Text="ProjectRelativeTargetDir = $(ProjectRelativeTargetDir)" />
-    <Message Importance="high" Text=" " />
-
-    <!-- Redist.props -->
-    <Message Importance="high" Text="SkipCrossBuild    = $(SkipCrossBuild)" />
-    <Message Importance="high" Text="CrossBuild        = $(CrossBuild)" />
-    <Message Importance="high" Text="RedistByRuntime   = $(RedistByRuntime)" />
-    <Message Importance="high" Text="RedistByFramework = $(RedistByFramework)" />
-    <Message Importance="high" Text="RedistFolder      = $(RedistFolder)" />
-    <Message Importance="high" Text=" " />
-  </Target>
 </Project>

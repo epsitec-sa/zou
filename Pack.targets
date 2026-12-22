@@ -14,7 +14,20 @@ To keep them add the following code in the project.pack.msbuildproj:
   <Import Project="Import.targets" />
 
   <Target Name="PackCreateDefault">
-    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCreateDefault(OutDir = $(OutDir))" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCreateDefault(OutDir = $(OutDir), ProjectPath=$(ProjectPath))" />
+
+    <PropertyGroup>
+      <RedistFolder Condition="'$(RedistFolder)' == ''">@(ImportProject->WithMetadataValue('PackSourceDir', '$(PackSourceDir)')->'%(RedistFolder)')</RedistFolder>
+      <RedistFolder Condition="'$(RedistFolder)' != ''">$(RedistFolder.TrimEnd(';'))</RedistFolder>
+
+      <RedistPkgSrcDir>$(PackSourceDir)$(RedistFolder)</RedistPkgSrcDir>
+      <RedistPkgBinDir>$(PkgBinDir)$(RedistFolder)</RedistPkgBinDir>
+      <RedistPkgDbgDir>$(PkgDbgDir)$(RedistFolder)</RedistPkgDbgDir>
+    </PropertyGroup>
+    <Message Importance="high" Text="$(Separator)" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)Packing $(RedistPkgSrcDir) to:" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)  bin -> $(White)$(RedistPkgBinDir)" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)  dbg -> $(White)$(RedistPkgDbgDir)" />
 
     <!-- Default includes and excludes -->
     <ItemGroup>
@@ -50,20 +63,20 @@ To keep them add the following code in the project.pack.msbuildproj:
       </PackCopyFile>
       <PackDeleteFile Include="@(ProdBinExclude)" Condition="'$(PackSourceDir)' == '$(PkgBinDir)' And !$(PkgDbgDir.StartsWith('$(PackSourceDir)'))" />
     </ItemGroup>
-    
+
     <ItemGroup>
       <PackCopyFile>
         <BundleRelativeSrcDir>$([MSBuild]::MakeRelative('$(BundleDir)', '%(RootDir)%(Directory)'))</BundleRelativeSrcDir>
         <BundleRelativeDstDir>$([MSBuild]::MakeRelative('$(BundleDir)', '%(ImportDir)'))</BundleRelativeDstDir>
       </PackCopyFile>
     </ItemGroup>
-    
+
     <!--<LogItems Condition="'$(PackDebug)' == 'true'" Items="@(ProdBinInclude)" Title="PackCreate.ProdBinInclude" />
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high"  Text=" " />-->
-    
+
     <!--<LogItems Condition="'$(PackDebug)' == 'true'" Items="@(ProdBinExclude)" Title="PackCreate.ProdBinExclude" />
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high"  Text=" " />-->
-    
+
     <!--<LogItems Condition="'$(PackDebug)' == 'true'" Items="@(PackCopyFile)" Title="PackCreate.PackCopyFile" />
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high"  Text=" " />-->
   </Target>
@@ -87,12 +100,13 @@ To keep them add the following code in the project.pack.msbuildproj:
   </Target>
 
   <Target Name="PackCopy" DependsOnTargets="PackCreate" Inputs="@(PackCopyFile)" Outputs="@(PackCopyFile->'%(ImportDir)%(RecursiveDir)%(FileName)%(Extension)')">
+
     <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCopy(Count = @(PackCopyFile->Count()))" />
     <CallTarget Targets="_DeleteLastBuildState" Condition="'$(BuildingInsideVisualStudio)'=='true'" />
     <Copy SourceFiles="@(PackCopyFile)" DestinationFiles="@(PackCopyFile->'%(ImportDir)%(RecursiveDir)%(FileName)%(Extension)')" />
 
     <!-- Display file transfer by extension  -->
-    <ItemGroup>
+    <!--<ItemGroup>
       <_Message Include="@(PackCopyFile->'$(T3)%(BundleRelativeSrcDir)%2A%(Extension) -> %(BundleRelativeDstDir)%(RecursiveDir)%2A%(Extension)')" />
     </ItemGroup>
     <RemoveDuplicates Inputs="@(_Message)">
@@ -101,7 +115,7 @@ To keep them add the following code in the project.pack.msbuildproj:
     <Message Importance="high" Text="$(L2p)[Pack] %(_Message.Identity)$(XC)" />
     <ItemGroup>
       <_Message Remove="@(_Message')" />
-    </ItemGroup>
+    </ItemGroup>-->
   </Target>
 
   <Target Name="PackBuild" AfterTargets="Build"  DependsOnTargets="ImportProject;PackCopy">
@@ -114,10 +128,12 @@ To keep them add the following code in the project.pack.msbuildproj:
       <PkgBinWinDir Include="$([System.IO.Directory]::GetDirectories('$(PkgBinDir)', 'win*'))" />
       <PkgBinWinDir Condition="@(PkgBinWinDir->Count()) == 0" Include="$(PkgBinDir)" />
     </ItemGroup>
-    
+
     <ItemGroup Condition="$(Sign)">
       <SignFolder Include="@(PkgBinWinDir)" />
     </ItemGroup>
+
+    <Message Importance="high" Text="$(Separator)" />
   </Target>
 
   <Target Name="PackClean" BeforeTargets="Clean" DependsOnTargets="PackDeleteAll;ImportProjectClean">
