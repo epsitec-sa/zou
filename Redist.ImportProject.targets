@@ -189,6 +189,10 @@ Outputs:
         <SelfContained Condition="'%(ImportProject.SelfContained)' == ''">false</SelfContained>
       </ImportProject>
 
+      <ImportProject>
+        <BareTargetFramework Condition="'%(ImportProject.BareTargetFramework)' == '' And %(_UseBuildTarget) == false">$(CoreTargetFramework)</BareTargetFramework>
+      </ImportProject>
+
       <!-- Remove temporary metadata -->
       <ImportProject RemoveMetadata="_UseBuildTarget;_ZouAgentType" Condition="!$(RedistDebug)" />
     </ItemGroup>
