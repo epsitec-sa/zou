@@ -235,6 +235,9 @@
       </MSBuildProject>
     </ItemGroup>
 
+    <LogItems Condition="'$(ProjDebug)' == 'true'" Items="@(MSBuildProject)" Title="ImportProject.MSBuildProject" AllMetadata="true"/>
+    <Message  Condition="'$(ProjDebug)' == 'true'" Importance="high" Text=" " />
+
     <Message Condition="'%(MSBuildProject.BundleRelativeDstDir)' == ''" Importance="high" Text="$(L1b)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
     <Message Condition="'%(MSBuildProject.BundleRelativeDstDir)' != ''" Importance="high" Text="$(L1b)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension) $(T3)-> %(MSBuildProject.BundleRelativeDstDir)%(RecursiveDir)$(XC)" />
 
