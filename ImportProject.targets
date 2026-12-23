@@ -217,14 +217,21 @@
     <Message Condition="'$(ImportDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] ImportProject" />
     <!-- Append RuntimeType and TargetFramework to MSBuildProject.Prefix -->
     <ItemGroup>
-      <MSBuildProject>
-        <Prefix Condition="'%(MSBuildProject.RuntimeType)' != '' And '$(TargetFramework)' == ''">%(Prefix)|%(MSBuildProject.RuntimeType)</Prefix>
+      <MSBuildProject Condition="'%(MSBuildProject.RuntimeType)' != '' And '$(TargetFramework)' == ''">
+        <Prefix>%(Prefix)|%(MSBuildProject.RuntimeType)</Prefix>
+        <PrefixDbg>1</PrefixDbg>
       </MSBuildProject>
-      <MSBuildProject>
-        <Prefix Condition="'%(MSBuildProject.Targets)' != '' And '$(TargetFramework)' != '' And '$(ZouAgentType)' == 'CSharp'">%(Prefix)|$(TargetFramework)</Prefix>
+      <MSBuildProject Condition="'%(MSBuildProject.Targets)' != '' And '$(TargetFramework)' == '' And '$(ZouAgentType)' == 'CSharp' And '%(BareTargetFramework)' != ''">
+        <Prefix>%(Prefix)|%(BareTargetFramework)</Prefix>
+        <PrefixDbg>2</PrefixDbg>
       </MSBuildProject>
-      <MSBuildProject>
-        <Prefix Condition="'$(ZouAgentType)' == 'Go'">%(Prefix)|go</Prefix>
+      <MSBuildProject Condition="'%(MSBuildProject.Targets)' != '' And '$(TargetFramework)' != '' And '$(ZouAgentType)' == 'CSharp'">
+        <Prefix>%(Prefix)|$(TargetFramework)</Prefix>
+        <PrefixDbg>3</PrefixDbg>
+      </MSBuildProject>
+      <MSBuildProject Condition="'$(ZouAgentType)' == 'Go'">
+        <Prefix>%(Prefix)|go</Prefix>
+        <PrefixDbg>4</PrefixDbg>
       </MSBuildProject>
     </ItemGroup>
 
