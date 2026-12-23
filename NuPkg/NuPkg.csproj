@@ -20,12 +20,7 @@
     <!-- warning MSTEST0001: Explicitly enable or disable tests parallelization (https://learn.microsoft.com/dotnet/core/testing/mstest-analyzers/mstest0001)-->
     <NoWarn>$(NoWarn);NU1701;SA0001;SA1633;MSTEST0001</NoWarn>
 
-    <!-- Disable following warnings for .net 6.0 -->
-    <!-- warning NU1903: Package 'Microsoft.Build.Tasks.Core' 17.3.2 has a known high severity vulnerability -->
-    <!-- warning MSB3277: Found conflicts between different versions of ... that could not be resolved-->
-    <NoWarn Condition="'$(CpmVer)' == '6'">$(NoWarn);NU1903;MSB3277</NoWarn>
-
-    <!-- Disable following warnings for .net >= 10.0 when building outside VisualStudio -->
+    <!-- Disable following warnings for .net >= 10.0 when building inside VisualStudio -->
     <!-- warning NU1510: PackageReference ... will not be pruned. Consider removing this package from your dependencies, as it is likely unnecessary. -->
     <NoWarn Condition="'$(CpmVer)' >= '10' And '$(BuildingInsideVisualStudio)' == 'true'">$(NoWarn);NU1510</NoWarn>
 
@@ -44,7 +39,9 @@
     <PackageReference Update="Microsoft.Build.Utilities.Core" ExcludeAssets="runtime" />
     <PackageReference Update="Microsoft.NET.StringTools" ExcludeAssets="runtime" />
     <PackageReference Update="Nuget.Frameworks" ExcludeAssets="runtime" />
+  </ItemGroup>
 
+  <ItemGroup Condition="'$(CpmVer)' >= '10'">
     <!--
     Versions 5.13 of Microsoft.CodeAnalysis.CSharp.Features and Microsoft.CodeAnalysis.Features do not exist anymore
 
@@ -54,7 +51,6 @@
     warning NU1608: Detected package version outside of dependency constraint: Microsoft.CodeAnalysis.Features 5.12.0 requires Microsoft.CodeAnalysis.Scripting.Common (= 5.12.0) but version Microsoft.CodeAnalysis.Scripting.Common 5.13.0 was resolved.
     warning NU1608: Detected package version outside of dependency constraint: Microsoft.CodeAnalysis.Features 5.12.0 requires Microsoft.CodeAnalysis.Workspaces.Common (= 5.12.0) but version Microsoft.CodeAnalysis.Workspaces.Common 5.13.0 was resolved.
     -->
-    <PackageReference Update="Microsoft.CodeAnalysis.Common" NoWarn="NU1608" />
     <PackageReference Update="Microsoft.CodeAnalysis.CSharp" NoWarn="NU1608" />
     <PackageReference Update="Microsoft.CodeAnalysis.Workspaces.Common" NoWarn="NU1608" />
     <PackageReference Update="Microsoft.CodeAnalysis.CSharp.Workspaces" NoWarn="NU1608" />

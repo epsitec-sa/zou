@@ -21,17 +21,6 @@ It is set to false when running inside Visual Studio if no lock file exists.
 
 Lock files are created the first time that 'dotnet restore' is executed (outside of Visual Studio).
 Lock files can be updated by using the '——force-evaluate' option.
-
-
-error NU1605: Warning As Error: Detected package downgrade: Microsoft.Extensions.Hosting.Abstractions from 11.0.1 to 10.0.16. Reference the package directly from the project to select a different version.
-error NU1605:  NuPkg -> ModelContextProtocol 2.5.0 -> Microsoft.Extensions.Hosting.Abstractions (>= 11.0.1)
-error NU1605:  NuPkg -> Microsoft.Extensions.Hosting.Abstractions (>= 10.0.0)
-error NU1605: Warning As Error: Detected package downgrade: Microsoft.Extensions.AI.Abstractions from 11.1.0 to 10.11.1. Reference the package directly from the project to select a different version.
-error NU1605:  NuPkg -> ModelContextProtocol 2.5.0 -> ModelContextProtocol.Core 2.5.0 -> Microsoft.Extensions.AI.Abstractions (>= 11.1.0)
-error NU1605:  NuPkg -> Microsoft.Extensions.AI.Abstractions (>= 10.11.0)
-error NU1605: Warning As Error: Detected package downgrade: Microsoft.Extensions.Logging.Abstractions from 11.0.1 to 10.0.16. Reference the package directly from the project to select a different version.
-error NU1605:  NuPkg -> ModelContextProtocol 2.5.0 -> ModelContextProtocol.Core 2.5.0 -> Microsoft.Extensions.Logging.Abstractions (>= 11.0.1)
-error NU1605:  NuPkg -> Microsoft.Extensions.Logging.Abstractions (>= 10.0.0)
 -->
 
 <Project>
@@ -908,6 +897,25 @@ error NU1605:  NuPkg -> Microsoft.Extensions.Logging.Abstractions (>= 10.0.0)
     <PackageVersion Update="Swashbuckle.AspNetCore"                                   Version="10.*" />             <!-- net8, net9, net10 -->
     <PackageVersion Update="Swashbuckle.AspNetCore.SwaggerGen"                        Version="10.*" />             <!-- net8, net9, net10 -->
     <PackageVersion Update="Swashbuckle.AspNetCore.SwaggerUI"                         Version="10.*" />             <!-- net8, net9, net10 -->
+  </ItemGroup>
+
+  <!--
+  CpmTFM >= net10.0 || CpmFull (TFM <= net4.8)
+
+  Version 5.13.0 of Microsoft.CodeAnalysis packages because of the following error when building with analyzers:
+  CSC : error CS9057: Analyzer assembly '...' cannot be used because it references version '5.13.0.0' of the compiler, which is newer than the currently running version '5.12.0.0'.
+  -->
+  <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(CpmTFM)', 'net10.0')) Or ($(CpmFull) And $(CoreTargetFrameworks.Contains('net10.0')))">
+    <PackageVersion Update="Microsoft.CodeAnalysis"                                   Version="5.12.*" />           <!-- netstandard, net4 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.Common"                            Version="5.12.*" />           <!-- netstandard, net10 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.CSharp"                            Version="5.12.*" />           <!-- netstandard, net10 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.CSharp.Features"                   Version="5.12.*" />           <!-- netstandard, net10 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.CSharp.Workspaces"                 Version="5.12.*" />           <!-- netstandard, net10 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.Features"                          Version="5.12.*" />           <!-- netstandard, net10 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.Scripting.Common"                  Version="5.12.*" />           <!-- netstandard, net10 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.VisualBasic.Workspaces"            Version="5.12.*" />           <!-- netstandard, net10 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.Workspaces.Common"                 Version="5.12.*" />           <!-- netstandard, net10 -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.Workspaces.MSBuild"                Version="5.12.*" />           <!-- net4, net10 -->
   </ItemGroup>
 
   <!--
