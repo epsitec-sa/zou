@@ -90,4 +90,13 @@ Outputs
     </RuntimeOs>
   </ItemGroup>
 
+  <Target Name="TraceBootRuntimeProps" Condition="'$(BootDebug)' == 'true' Or '$(MSBuildProjectFile)' == '$(MSBuildThisFile)'">
+    <Message Importance="high" Text=" " />
+    <Message Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)')) ($(BundleRelativeProjectPath))$(NC)" />
+
+    <Message Importance="high" Text="RuntimeIdentifier  = $(RuntimeIdentifier)" />
+    <Message Importance="high" Text="RuntimeOs          = $(RuntimeOs)" />
+    <Message Importance="high" Text="RuntimeFolder      = $(RuntimeFolder)" />
+    <LogItems Items="@(RuntimeOs)" Title="RuntimeOs" AllMetadata="false"/>
+  </Target>
 </Project>

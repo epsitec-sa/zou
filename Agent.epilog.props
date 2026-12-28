@@ -3,6 +3,7 @@ The agent prolog and epilog are used to create a minimal zou agent.
 
 Summary:
   + PublishDir
+  + PublishUrl
   + TargetDir               - local
   + OutputPath              - local
   + IntermediateOutputPath  - local
@@ -19,12 +20,46 @@ Summary:
     <TargetDir              Condition="'$(TargetDir)'              == ''">$(OutDir)</TargetDir>
     <OutputPath             Condition="'$(OutputPath)'             == ''">$(OutDir)</OutputPath>
     <IntermediateOutputPath Condition="'$(IntermediateOutputPath)' == ''">$(IntDir)</IntermediateOutputPath>
+  </PropertyGroup>
 
-    <ProjectRelativeTargetDir>$([MSBuild]::MakeRelative('$(ProjectDir)', '$(TargetDir)'))</ProjectRelativeTargetDir>
+  <PropertyGroup>
+    <!-- Save the platform before importing C++ targets -->
+    <_ZouPlatform>$(Platform)</_ZouPlatform>
+    <_ZouImportCppTargets>false</_ZouImportCppTargets>
+    <_ZouImportCppTargets Condition="'$(ImportMicrosoftCppTargets)' == 'true' And Exists('$(VCTargetsPath)\Microsoft.Cpp.targets')">true</_ZouImportCppTargets>
   </PropertyGroup>
 
   <!-- C++ utility targets: Platform -> *AnyCPU -->
-  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" Condition="'$(ImportMicrosoftCppTargets)' == 'true' And Exists('$(VCTargetsPath)\Microsoft.Cpp.targets')" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" Condition="$(_ZouImportCppTargets)" />
+
+  <PropertyGroup>
+    <PlatformDbgInfo3>ZouAgentType='$(ZouAgentType)', Platform='$(Platform)', PlatformTarget='$(PlatformTarget)', RuntimePlatform='$(RuntimePlatform)', RuntimeIdentifier='$(RuntimeIdentifier)'</PlatformDbgInfo3>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_ZouPlatform)' == ''">
+  </PropertyGroup>
+
+  <Choose>
+    <When Condition="'$(_ZouPlatform)' == ''">
+      <Choose>
+        <When Condition="($(_ZouImportCppTargets) And '$(Platform)' == 'AnyCPU') Or ('$(ZouAgentType)' != 'Forward' And '$(Platform)' == '')">
+          <PropertyGroup>
+            <Platform>x64</Platform>
+            <PlatformTarget>x64</PlatformTarget>
+            <RuntimePlatform>x64</RuntimePlatform>
+          </PropertyGroup>
+        </When>
+      </Choose>
+    </When>
+  </Choose>
+
+  <PropertyGroup>
+    <PlatformTarget Condition="'$(PlatformTarget)' == ''">$(Platform)</PlatformTarget>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PlatformDbgInfo4>ZouAgentType='$(ZouAgentType)', Platform='$(Platform)', PlatformTarget='$(PlatformTarget)', RuntimePlatform='$(RuntimePlatform)', RuntimeIdentifier='$(RuntimeIdentifier)'</PlatformDbgInfo4>
+  </PropertyGroup>
 
   <PropertyGroup>
     <IncludePath />

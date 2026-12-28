@@ -22,8 +22,6 @@ Summary
 
 # Agent.epilog.props
   + TargetDir, OutputPath, IntermediateOutputPath
-  # Forward.props
-  # [Microsoft.Cpp.targets] if ImportMicrosoftCppTargets
 
 -->
 <Project>
@@ -31,8 +29,11 @@ Summary
   <PropertyGroup>
     <_PropertySheetDisplayName>[zou] Go Agent</_PropertySheetDisplayName>
     <ZouAgentType>Go</ZouAgentType>
+  </PropertyGroup>
 
-    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+  <PropertyGroup Condition="'$(Platform)' == ''">
+    <Platform>x64</Platform>
+    <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
   <Import Project="Agent.prolog.props" />
@@ -46,9 +47,10 @@ Summary
     <Import Project="Tools.Go.props"/>
   </ImportGroup>
 
+  <Import Project="Agent.epilog.props" />
+
   <PropertyGroup>
-    <ImportMicrosoftCppTargets>false</ImportMicrosoftCppTargets>
+    <ProjectRelativeTargetDir Condition="'$(TargetDir)' != ''">$([MSBuild]::MakeRelative('$(ProjectDir)', '$(TargetDir)'))</ProjectRelativeTargetDir>
   </PropertyGroup>
 
-  <Import Project="Agent.epilog.props" />
 </Project>

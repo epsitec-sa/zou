@@ -147,6 +147,14 @@ Summary:
   <Import Project="hook.zou.build.tfm.props"    Condition="'$(ZouAgentType)' == 'CSharp' And '$(ZouBuildTfmProps)' == ''"/>
   <Import Project="hook.zou.build.redist.props" Condition="'$(ZouBuildRedistProps)' == ''"/>
 
+  <PropertyGroup>
+    <PlatformDbgInfo2>ZouAgentType='$(ZouAgentType)', Platform='$(Platform)', PlatformTarget='$(PlatformTarget)', RuntimePlatform='$(RuntimePlatform)', RuntimeIdentifier='$(RuntimeIdentifier)'</PlatformDbgInfo2>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ImportMicrosoftCppTargets>false</ImportMicrosoftCppTargets>
+  </PropertyGroup>
+
   <Target Name="TraceAgentProlog" Condition="'$(RedistDebug)' == 'true' Or '$(MSBuildProjectFile)' == '$(MSBuildThisFile)'">
     <Message Importance="high" Text=" " />
     <Message Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)')) ($(BundleRelativeProjectPath))$(NC)" />
@@ -177,6 +185,9 @@ Summary:
     <Message Importance="high" Text="_ZouInvalidPlatform        = $(_ZouInvalidPlatform)"        Condition="'$(_ZouInvalidPlatform)' != ''" />
 
     <Message Importance="high" Text="PlatformDbgInfo    = $(PlatformDbgInfo)" />
+    <Message Importance="high" Text="PlatformDbgInfo2   = $(PlatformDbgInfo2)" />
+    <Message Importance="high" Text="PlatformDbgInfo3   = $(PlatformDbgInfo3)" />
+    <Message Importance="high" Text="PlatformDbgInfo4   = $(PlatformDbgInfo4)" />
     <Message Importance="high" Text="Platforms          = $(Platforms)" />
     <Message Importance="high" Text="Platform           = $(Platform)" />
     <Message Importance="high" Text="PlatformTarget     = $(PlatformTarget)" />
@@ -206,7 +217,8 @@ Summary:
     <!--<LogItems Items="@(RuntimeOs)" Title="@RuntimeOs" />
     <Message Importance="high" Text=" " />-->
 
-    <!-- Agent.epilog.props -->
+    <!-- Directories -->
+    <Message Importance="high" Text="WorkDir                  = $(WorkDir)" />
     <Message Importance="high" Text="BinDir                   = $(BinDir)" />
     <Message Importance="high" Text="ObjDir                   = $(ObjDir)" />
     <Message Importance="high" Text="IntDir                   = $(IntDir)" />
@@ -216,7 +228,10 @@ Summary:
     <Message Importance="high" Text="TargetDir                = $(TargetDir)" />
     <Message Importance="high" Text="OutputPath               = $(OutputPath)" />
     <Message Importance="high" Text="IntermediateOutputPath   = $(IntermediateOutputPath)" />
-    <Message Importance="high" Text="ProjectRelativeTargetDir = $(ProjectRelativeTargetDir)" />
+    <Message Importance="high" Text="PkgDir                   = $(PkgDir)" />
+    <Message Importance="high" Text="PkgBinDir                = $(PkgBinDir)" />
+    <Message Importance="high" Text="PkgDbgDir                = $(PkgDbgDir)" />
+    <Message Importance="high" Text="ProjectRelativeTargetDir = $(ProjectRelativeTargetDir)" Condition="'$(ProjectRelativeTargetDir)' != ''" />
     <Message Importance="high" Text=" " />
 
     <!-- Redist.props -->
