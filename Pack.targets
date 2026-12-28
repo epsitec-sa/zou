@@ -14,20 +14,23 @@ To keep them add the following code in the project.pack.msbuildproj:
   <Import Project="Import.targets" />
 
   <Target Name="PackCreateDefault">
-    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCreateDefault(OutDir = $(OutDir), ProjectPath=$(ProjectPath))" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text=" " />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)'))::PackCreateDefault ($(BundleRelativeProjectPath))$(NC)" />
 
     <PropertyGroup>
       <RedistFolder Condition="'$(RedistFolder)' == ''">@(ImportProject->WithMetadataValue('PackSourceDir', '$(PackSourceDir)')->'%(RedistFolder)')</RedistFolder>
       <RedistFolder Condition="'$(RedistFolder)' != ''">$(RedistFolder.TrimEnd(';'))</RedistFolder>
-
-      <RedistPkgSrcDir>$(PackSourceDir)$(RedistFolder)</RedistPkgSrcDir>
-      <RedistPkgBinDir>$(PkgBinDir)$(RedistFolder)</RedistPkgBinDir>
-      <RedistPkgDbgDir>$(PkgDbgDir)$(RedistFolder)</RedistPkgDbgDir>
     </PropertyGroup>
+
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="# RedistFolder  = $(RedistFolder)" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="# PackSourceDir = $(PackSourceDir)" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="# PkgBinDir     = $(PkgBinDir)" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="# PkgDbgDir     = $(PkgDbgDir)" />
+
     <Message Importance="high" Text="$(Separator)" />
-    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)Packing $(RedistPkgSrcDir) to:" />
-    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)  bin -> $(White)$(RedistPkgBinDir)" />
-    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)  dbg -> $(White)$(RedistPkgDbgDir)" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)Packing $(PackSourceDir) to:" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)  bin -> $(White)$(PkgBinDir)" />
+    <Message Importance="high" Text="$(L2p)[Pack] $(DarkGray)  dbg -> $(White)$(PkgDbgDir)" />
 
     <!-- Default includes and excludes -->
     <ItemGroup>
@@ -52,7 +55,8 @@ To keep them add the following code in the project.pack.msbuildproj:
   </Target>
 
   <Target Name="PackCreate" DependsOnTargets="PackCreateDefault;PackFilter">
-    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCreate" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text=" " />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)'))::PackCreate ($(BundleRelativeProjectPath))$(NC)" />
     <!-- Dispatch package content to respective folders -->
     <ItemGroup>
       <PackCopyFile Include="@(ProdBinInclude)" Exclude="@(ProdBinExclude)" Condition="!$(PkgBinDir.StartsWith('$(PackSourceDir)'))">
@@ -100,8 +104,9 @@ To keep them add the following code in the project.pack.msbuildproj:
   </Target>
 
   <Target Name="PackCopy" DependsOnTargets="PackCreate" Inputs="@(PackCopyFile)" Outputs="@(PackCopyFile->'%(ImportDir)%(RecursiveDir)%(FileName)%(Extension)')">
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text=" " />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)'))::PackCopy ($(BundleRelativeProjectPath))$(NC)" />
 
-    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackCopy(Count = @(PackCopyFile->Count()))" />
     <CallTarget Targets="_DeleteLastBuildState" Condition="'$(BuildingInsideVisualStudio)'=='true'" />
     <Copy SourceFiles="@(PackCopyFile)" DestinationFiles="@(PackCopyFile->'%(ImportDir)%(RecursiveDir)%(FileName)%(Extension)')" />
 
@@ -119,7 +124,11 @@ To keep them add the following code in the project.pack.msbuildproj:
   </Target>
 
   <Target Name="PackBuild" AfterTargets="Build"  DependsOnTargets="ImportProject;PackCopy">
-    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackBuild(RuntimePlatform=$(RuntimePlatform), PackSourceDir = $(PackSourceDir), PkgBinDir=$(PkgBinDir))" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text=" " />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)'))::PackBuild ($(BundleRelativeProjectPath))$(NC)" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="# PackSourceDir = $(PackSourceDir)" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="# PkgBinDir     = $(PkgBinDir)" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="# PkgDbgDir     = $(PkgDbgDir)" />
 
     <Delete Files="@(PackDeleteFile)" />
 
@@ -137,6 +146,7 @@ To keep them add the following code in the project.pack.msbuildproj:
   </Target>
 
   <Target Name="PackClean" BeforeTargets="Clean" DependsOnTargets="PackDeleteAll;ImportProjectClean">
-    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] PackClean" />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text=" " />
+    <Message Condition="'$(PackDebug)' == 'true'" Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)'))::PackClean ($(BundleRelativeProjectPath))$(NC)" />
   </Target>
 </Project>
