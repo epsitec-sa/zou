@@ -4,6 +4,7 @@ Inputs
   [OsxRuntimePrefix]
   [LinuxRuntimePrefix]
   [RuntimeIdentifier]
+  [RuntimeIdentifiers]
   BuildWin
   BuildOsx
   BuildLinux
@@ -14,9 +15,12 @@ Outputs
   RuntimeIdentifier
   RuntimeOs
   RuntimeFolder
-  @RuntimeIdentifier
+  @RuntimeOs
+    %RuntimeIdentifier
+    %RuntimeFolder
 -->
-<Project TreatAsLocalProperty="RuntimeIdentifier;WinRuntimePrefix;OsxRuntimePrefix;LinuxRuntimePrefix">
+<Project TreatAsLocalProperty="RuntimeIdentifier;WinRuntimePrefix;OsxRuntimePrefix;LinuxRuntimePrefix"
+         InitialTargets="TraceBootRuntimeProps">
 
   <PropertyGroup>
     <BootRuntimeImported>true</BootRuntimeImported>
@@ -60,16 +64,19 @@ Outputs
   </Choose>
 
   <!-- RuntimeOs and RuntimeFolder properties -->
-  <PropertyGroup Condition="'$(ZouAgentType)' == ''">
-    <RuntimeOs Condition="$([MSBuild]::IsOsPlatform(Windows))">win</RuntimeOs>
-    <RuntimeOs Condition="$([MSBuild]::IsOsPlatform(OSX))">osx</RuntimeOs>
-    <RuntimeOs Condition="$([MSBuild]::IsOsPlatform(Linux))">linux</RuntimeOs>
+  <PropertyGroup>
+    <RuntimeOs Condition="$(RuntimeIdentifier.StartsWith('win'))">win</RuntimeOs>
+    <RuntimeOs Condition="$(RuntimeIdentifier.StartsWith('osx'))">osx</RuntimeOs>
+    <RuntimeOs Condition="$(RuntimeIdentifier.StartsWith('linux'))">linux</RuntimeOs>
+    <RuntimeOs Condition="'$(RuntimeOs)' == '' And $([MSBuild]::IsOsPlatform(Windows))">win</RuntimeOs>
+    <RuntimeOs Condition="'$(RuntimeOs)' == '' And $([MSBuild]::IsOsPlatform(OSX))">osx</RuntimeOs>
+    <RuntimeOs Condition="'$(RuntimeOs)' == '' And $([MSBuild]::IsOsPlatform(Linux))">linux</RuntimeOs>
     <RuntimeFolder Condition="'$(RuntimePlatform)' == ''">$(RuntimeOs)</RuntimeFolder>
     <RuntimeFolder Condition="'$(RuntimePlatform)' != ''">$(RuntimeOs)-$(RuntimePlatform)</RuntimeFolder>
   </PropertyGroup>
 
   <!-- RuntimeOs items -->
-  <ItemGroup Condition="'$(ZouAgentType)' != ''">
+  <ItemGroup>
     <RuntimeOs Condition="$(BuildWin)" Include="win">
       <RuntimeIdentifier Condition=" $(RuntimeIdentifier.StartsWith('win'))">$(RuntimeIdentifier)</RuntimeIdentifier>
       <RuntimeIdentifier Condition="!$(RuntimeIdentifier.StartsWith('win')) And '$(RuntimePlatform)' != ''">$(WinRuntimePrefix)-$(RuntimePlatform)</RuntimeIdentifier>
