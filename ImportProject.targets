@@ -238,9 +238,14 @@
     <LogItems Condition="'$(ProjDebug)' == 'true'" Items="@(MSBuildProject)" Title="ImportProject.MSBuildProject" AllMetadata="true"/>
     <Message  Condition="'$(ProjDebug)' == 'true'" Importance="high" Text=" " />
 
-    <Message Condition="'%(MSBuildProject.BundleRelativeDstDir)' == ''" Importance="high" Text="$(L1b)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
-    <Message Condition="'%(MSBuildProject.BundleRelativeDstDir)' != ''" Importance="high" Text="$(L1b)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension) $(T3)-> %(MSBuildProject.BundleRelativeDstDir)%(RecursiveDir)$(XC)" />
+    <PropertyGroup>
+      <_ZouImportProjectHeader Condition="'%(MSBuildProject.BundleRelativeDstDir)' == ''">$(L1b)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(L1b)%(FileName)%(Extension)$(XC)</_ZouImportProjectHeader>
+      <_ZouImportProjectHeader Condition="'%(MSBuildProject.BundleRelativeDstDir)' != ''">$(L1b)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(L1b)%(FileName)%(Extension) $(T3)-> %(MSBuildProject.BundleRelativeDstDir)%(RecursiveDir)$(XC)</_ZouImportProjectHeader>
+      <_ZouImportProjectFooter Condition="'%(MSBuildProject.BundleRelativeDstDir)' == ''">$(L1e)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(L1e)%(FileName)%(Extension)$(XC)</_ZouImportProjectFooter>
+      <_ZouImportProjectFooter Condition="'%(MSBuildProject.BundleRelativeDstDir)' != ''">$(L1e)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(L1e)%(FileName)%(Extension) $(T3)-> %(MSBuildProject.BundleRelativeDstDir)%(RecursiveDir)$(XC)</_ZouImportProjectFooter>
+    </PropertyGroup>
 
+    <Message Importance="high" Text="$(_ZouImportProjectHeader)" />
     <!--
     The MSBuild task does not determine the build order but MSBuild.exe and Visual Studio do:
     https://maximelabelle.wordpress.com/2011/11/29/building-multiple-projects-in-order-with-msbuild/
@@ -249,15 +254,22 @@
     Instead with use the Exec task which starts the MSBuild process.
     -->
 
+    <!-- The child MSBuild process writes UTF-8 when launched with a UTF-8 console.
+         This fixes its output at this boundary, not text already misdecoded by an Exec
+         task inside the child build. Set ZouImportProjectUseUtf8Encoding to Never for a
+         child that requires the legacy Windows code page. -->
+    <PropertyGroup>
+      <ZouImportProjectUseUtf8Encoding Condition="'$(ZouImportProjectUseUtf8Encoding)' == ''">Always</ZouImportProjectUseUtf8Encoding>
+    </PropertyGroup>
     <Message Condition="!%(MSBuildProject.UseMSBuildTask) And '$(ZouCmd)' == 'true'" Importance="high" Text='$(CmdPrompt)$(T2)%(Command)$(XC) %(Options) "%(MSBuildProject.Identity)"' />
-    <Exec    Condition="!%(MSBuildProject.UseMSBuildTask)" Command='%(Command) %(Options) "%(MSBuildProject.Identity)"' />
+    <Exec    Condition="!%(MSBuildProject.UseMSBuildTask)" Command='%(Command) %(Options) "%(MSBuildProject.Identity)"' UseUtf8Encoding="$(ZouImportProjectUseUtf8Encoding)" />
 
     <Message Condition="%(MSBuildProject.UseMSBuildTask) And '$(ZouCmd)' == 'true'" Importance="high" Text='$(CmdPrompt)$(T2)MSBuild$(XC) Projects="%(MSBuildProject.Identity)" Properties="%(Properties)"' />
     <MSBuild Condition="%(MSBuildProject.UseMSBuildTask)" Targets="Build" Projects="%(MSBuildProject.Identity)" Properties="%(Properties)" />
 
     <CallTarget Targets="_DeleteLastBuildState" Condition="'$(BuildingInsideVisualStudio)'=='true'" />
 
-    <Message Importance="high" Text="$(L1e)[%(Prefix)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)%(FileName)%(Extension)$(NC)" />
+    <Message Importance="high" Text="$(_ZouImportProjectFooter)" />
   </Target>
 
   <Target Name="_ImportProject"      BeforeTargets="Build" DependsOnTargets="ImportProject" />
