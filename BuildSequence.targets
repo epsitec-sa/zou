@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  
+
   <PropertyGroup>
     <LastBuildSequencePath>$(SolutionDir)$(SolutionName).lbs.zou</LastBuildSequencePath>
     <ActualBuildSequencePath>$(SolutionDir)$(SolutionName).abs.zou</ActualBuildSequencePath>
@@ -15,11 +15,11 @@
           Condition="'$(SolutionName)' != '*Undefined*'"
           Inputs="$(SolutionPath)"
           Outputs="$(LastBuildSequencePath)">
-    
+
     <Delete Files="$(LastBuildSequencePath);$(ActualBuildSequencePath)" />
   </Target>
-  
-  
+
+
   <Target Name="ReadBuildSequence"
           Condition="'$(SolutionName)' != '*Undefined*'"
           DependsOnTargets="ResetBuildSequence">
@@ -51,7 +51,7 @@
     <PropertyGroup >
       <ActualBuildSequenceContainsProject Condition="'@(ActualBuildSequence)' != '' And @(ActualBuildSequence->AnyHaveMetadataValue('Identity', '$(ProjectPath)'))">true</ActualBuildSequenceContainsProject>
     </PropertyGroup>
-    
+
     <!--<LogItems Items="@(LastBuildSequence)" Title="[R] LastBuildSequence" />
     <LogItems Items="@(ActualBuildSequence)" Title="[R] ActualBuildSequence" />
     <Message Importance="high" Text="ActualBuildSequenceContainsProject = $(ActualBuildSequenceContainsProject)" />-->
@@ -73,13 +73,13 @@
       <ActualBuildSequence Remove="$(ProjectPath)" />
       <ActualBuildSequence Include="$(ProjectPath)" />
     </ItemGroup>
-  
+
     <!-- Compare last and actual build sequences: if they contain the same elements we can consider that the current project is the last project of the solution build -->
     <ItemGroup >
       <_LastMinusActual Include="@(LastBuildSequence)" />
       <_LastMinusActual Remove="@(ActualBuildSequence)" />
     </ItemGroup>
-         
+
     <PropertyGroup >
       <BuildSequenceIsLastProject></BuildSequenceIsLastProject>
       <BuildSequenceIsLastProject Condition="'@(_LastMinusActual)' == ''">true</BuildSequenceIsLastProject>
@@ -89,7 +89,7 @@
       <_LastMinusActual Remove="@(_LastMinusActual)" />
       <_ActualMinusLast Remove="@(_ActualMinusLast)" />
     </ItemGroup>
-    
+
     <!--<LogItems Items="@(ActualBuildSequence)" Title="[U] ActualBuildSequence" />
     <Message Importance="high" Text="BuildSequenceIsLastProject = $(BuildSequenceIsLastProject)" />-->
   </Target>
@@ -102,7 +102,7 @@
       <LastBuildSequence Remove="$(ProjectPath)" />
       <LastBuildSequence Include="$(ProjectPath)" />
     </ItemGroup>
-    
+
     <WriteLinesToFile File="$(LastBuildSequencePath)"
                       Lines="@(LastBuildSequence)"
                       Overwrite="true" />

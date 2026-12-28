@@ -152,7 +152,8 @@ Outputs:
   </Target>
 
   <Target Name="RedistImportProjectUpdateTarget" DependsOnTargets="RedistImportProjectTransformLayout;RedistImportProjectInit" BeforeTargets="CreateMSBuildProjects">
-    <Message Condition="'$(RedistDebug)' == 'true'" Importance="high" Text="$(T0)[$(MSBuildProjectFile)] RedistImportProjectUpdateTarget$(NC)" />
+    <Message Condition="'$(RedistDebug)' == 'true'" Importance="high" Text=" " />
+    <Message Condition="'$(RedistDebug)' == 'true'" Importance="high" Text="$(T0)$([MSBuild]::MakeRelative('$(BundleDir)', '$(MSBuildThisFileFullPath)')) ($(BundleRelativeProjectPath))$(NC)" />
 
     <LogItems Condition="$(RedistDebug)" Items="@(ImportProject)" Title="RedistUpdateTarget.ImportProject.INP" />
     <Message  Condition="$(RedistDebug)" Importance="high" Text=" " />
@@ -198,7 +199,6 @@ Outputs:
     </ItemGroup>
 
     <LogItems Condition="$(RedistDebug)" Items="@(ImportProject)" Title="RedistUpdateTarget.ImportProject.OUT" />
-    <Message  Condition="$(RedistDebug)" Importance="high" Text=" " />
   </Target>
 
 </Project>
