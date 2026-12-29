@@ -104,6 +104,11 @@ Summary:
 
   <Import Project="hook.directory.build.props" Condition="'$(ZouAgentType)' != 'Cpp' And '$(ZouDirectoryBuildProps)' == ''"/>
 
+  <PropertyGroup>
+    <ZouDefaultPlatform Condition="'$(ZouDefaultPlatform)' == ''">x64</ZouDefaultPlatform>
+    <Platform Condition="'$(Platform)' == '' And '$(RuntimePlatform)' == '' And '$(RuntimeIdentifier)' == ''">$(ZouDefaultPlatform)</Platform>
+  </PropertyGroup>
+
   <!-- Save TargetFramework, PlatformToolset, Platform and OutDir -->
   <PropertyGroup Condition="'$(ZouAgentType)' == 'Cpp'">
     <_ZouTargetFramework>$(TargetFramework)</_ZouTargetFramework>

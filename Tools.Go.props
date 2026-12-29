@@ -30,8 +30,10 @@
 
     <GoWorkspace Condition="'$(GoWorkspace)' == ''">$(ModuleDir)src\</GoWorkspace>
     <GoWorkspace Condition="!Exists('$(GoWorkspace)')">$(ModuleDir)</GoWorkspace>
-    
+
     <GoArch Condition="'$(Platform)' == 'Win32' Or '$(Platform)' == 'x86'">386</GoArch>
+    <GoArch Condition="'$(GoArch)' == '' And '$(RuntimePlatform)' == 'x86'">386</GoArch>
+    <GoArch Condition="'$(GoArch)' == '' And '$(RuntimePlatform)' == 'arm64'">arm64</GoArch>
     <GoArch Condition="'$(GoArch)' == ''">amd64</GoArch>
     <GoEnvPath>$(GoBinDir);$(PATH)</GoEnvPath>
     <GoEnvPath>$(GoEnvPath.Replace(';', '%3B'))</GoEnvPath>

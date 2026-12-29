@@ -51,9 +51,36 @@ RuntimeIdentifier ───────┘                      selon le type de
 
 Lorsque `Platform` est vide, un RID reconnu peut déterminer `Platform` et `RuntimePlatform`. Avec `AnyCPU` ou `Any CPU`, il peut déterminer `RuntimePlatform` sans modifier `Platform`. Une plateforme concrète reste prioritaire et doit être cohérente avec l'architecture du RID.
 
+### Valeur par défaut des agents
+
+Avant les imports C++ et le calcul des runtimes, `Agent.prolog.props` choisit `Platform=x64` si `Platform`, `RuntimePlatform` et `RuntimeIdentifier` sont tous vides. Cela concerne aussi les agents forward. Le projet peut choisir un autre défaut en définissant `ZouDefaultPlatform` **avant** l'import de l'agent :
+
+```xml
+<PropertyGroup>
+  <ZouDefaultPlatform>arm64</ZouDefaultPlatform>
+</PropertyGroup>
+<Import Project="..\zou\Forward.props" />
+```
+
+Une plateforme, une architecture runtime ou un RID déjà fourni empêche l'application de ce défaut. Un changement de plateforme après l'import de l'agent ne recalcule pas automatiquement les éléments de runtime déjà évalués.
+
+### Projet courant et projets enfants
+
+Les propriétés `$(Platform)` et `$(RuntimePlatform)` décrivent le projet courant ; elles peuvent notamment servir aux conditions qui sélectionnent ses enfants. Les métadonnées `%(ImportProject.Platform)`, `%(ImportProject.RuntimePlatform)` et `%(ImportProject.RuntimeIdentifier)` définissent le contexte d'une invocation enfant et priment sur les valeurs héritées du parent, y compris les options de commande.
+
+```xml
+<ImportProject Include="child.msbuildproj">
+  <Platform>x86</Platform>
+  <!-- Opt-in : utiliser la plateforme demandée au parent. -->
+  <Platform Condition="'$(UseRequestedPlatform)' == 'true'">$(Platform)</Platform>
+</ImportProject>
+```
+
+En l'absence de métadonnée explicite, l'enfant hérite du contexte du parent. Une plateforme concrète détermine son architecture (`Win32` correspond à `x86`). Si une branche change d'architecture, un RID hérité est adapté à cette architecture ; un RID explicitement défini sur l'item est conservé. Les métadonnées explicites contradictoires sont signalées avant l'invocation. En cross-build, une branche `x86` sans RID explicite ne crée pas de variantes macOS ou Linux ; un RID explicite sélectionne la variante correspondante.
+
 ### Préciser `RuntimePlatform`
 
-`RuntimePlatform` indique aux scripts zou une architecture, par exemple `x86`, `x64` ou `arm64`, sans sélectionner à elle seule un OS. Elle se distingue du RID : `RuntimeIdentifier=win-arm64` indique à la fois Windows et ARM64. Les deux propriétés peuvent influencer la construction des RID et les dossiers de redistribution.
+`RuntimePlatform` indique aux scripts zou une architecture, par exemple `x86`, `x64` ou `arm64`, sans sélectionner à elle seule un OS. Elle se distingue du RID : `RuntimeIdentifier=win-arm64` indique à la fois Windows et ARM64. Les deux propriétés peuvent influencer la construction des RID et les dossiers de redistribution. Pour Go, l'architecture runtime sert aussi à choisir `GOARCH` (`386`, `amd64` ou `arm64`) si `GoArch` n'est pas déjà défini.
 
 Avec `zou build`, l'option `--runtime-platform` transmet cette propriété, notamment lorsque la configuration du projet doit rester `AnyCPU` :
 
@@ -154,13 +181,14 @@ Pour un agent dont le cross-build est effectivement activé, sans RID préexista
 
 [`Redist.props`](../Redist.props) détermine `RedistByRuntime` selon le cross-build, les OS sélectionnés et le contenu de `OutDir`. Lorsque la redistribution par runtime est active, les opérations d'import et de copie peuvent inclure `RuntimeFolder` dans le chemin de destination, par exemple `win-arm64` ou `linux-arm64`. `RedistByFramework` ajoute éventuellement le framework au chemin. Voir [`Redist.ImportProject.targets`](../Redist.ImportProject.targets), [`Redist.ImportFile.targets`](../Redist.ImportFile.targets) et [`Redist.CopyFile.targets`](../Redist.CopyFile.targets).
 
-Pour ARM64, la métadonnée `RedistArm64Framework` définit le framework de redistribution ; elle vaut `CoreTargetFramework` par défaut pour les projets C# importés et peut être fournie explicitement.
+Les métadonnées `RedistX86Framework`, `RedistX64Framework` et `RedistArm64Framework`, lorsqu'elles sont renseignées, sélectionnent le framework selon l'architecture effective de chaque projet enfant.
 
 ## Utilisation avec `zou build`
 
-La commande `zou build` ne fixe pas elle-même de plateforme par défaut. Cela ne signifie pas que `Platform` sera vide lors de l'import : la solution, le projet, le SDK ou d'autres fichiers peuvent déjà l'avoir défini. Pour un agent avec `--cross`, les imports zou choisissent `x64` si la plateforme, l'architecture et le RID sont tous absents.
+La commande `zou build` ne fixe pas elle-même de plateforme par défaut. La solution, le projet, le SDK ou d'autres fichiers peuvent déjà l'avoir définie. Pour un agent, en l'absence de plateforme, d'architecture et de RID, le prologue choisit `ZouDefaultPlatform`, qui vaut `x64` par défaut, avec ou sans `--cross`.
 
 ```powershell
+zou build agent.msbuildproj
 zou build projet.sln -x arm64
 zou build projet.sln -c "Debug;Release" -x "x64;arm64"
 zou build agent.msbuildproj --cross
@@ -188,5 +216,6 @@ Les diagnostics suivants sont définis dans [`zou.errors.props`](../zou.errors.p
 - `zou build <agent> -x arm64 --trace redist` active les traces de redistribution. Pour les agents, `TraceAgentProlog` affiche notamment `DebugBootPlatform`, `Platform`, `RuntimePlatform`, les RID et les indicateurs d'OS.
 - `dotnet msbuild <projet> -getProperty:Platform,RuntimePlatform,RuntimeIdentifier,RuntimeIdentifiers` permet d'inspecter les propriétés évaluées avec le SDK installé. L'évaluation seule ne remplace pas l'observation d'un build complet, notamment pour les projets multi-cibles et les métadonnées d'items produites par les targets.
 - `python -m unittest discover -s tests -p test_platform_runtime.py -v`, lancé à la racine de zou, exécute les tests d'intégration des imports MSBuild avec le SDK .NET installé.
+- `python -m unittest discover -s tests -p test_agent_platform_graph.py -v` teste des graphes d'agents synthétiques, sans construire de projet métier. Si la CLI `zou` est installée, le test inclut `zou build` sans option.
 
 Pour le C++, [`private/Cpp.VariousSettings.Default.props`](../private/Cpp.VariousSettings.Default.props) définit notamment `MachineARM64` pour la plateforme `arm64`. Le projet, ses dépendances et la chaîne de compilation doivent néanmoins prendre en charge la plateforme sélectionnée.
