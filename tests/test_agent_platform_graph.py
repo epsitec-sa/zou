@@ -18,7 +18,7 @@ def imported(name):
     return f'<Import Project={quoteattr(str(ROOT / name))} />'
 
 
-def agent(children='', forward='Forward.props', before=''):
+def agent(children='', forward='Generic.Forward.props', before=''):
     return f'''<Project DefaultTargets="Build">
 {before}
 {imported(forward)}
@@ -55,6 +55,31 @@ class AgentPlatformGraphTests(unittest.TestCase):
         output = self.run_graph(agent())
         self.assertIn(f'NODE:root|x64|x64||{HOST_OS}-x64|', output)
 
+    def test_generic_agents_and_legacy_aliases(self):
+        with tempfile.TemporaryDirectory(prefix='zou-generic-agent-') as directory:
+            project = pathlib.Path(directory) / 'root.msbuildproj'
+            for names, is_forward in ((('Generic.Agent.props', 'Agent.props'), False),
+                                      (('Generic.Forward.props', 'Forward.props'), True)):
+                results = []
+                for name in names:
+                    with self.subTest(sheet=name):
+                        project.write_text(agent(forward=name), encoding='utf-8')
+                        command = ['dotnet', 'msbuild', str(project), '-nologo',
+                                   '-getProperty:ZouAgentType,_ZouForwardAgent,SkipCrossBuild,CrossBuild,BuildWin,BuildOsx,BuildLinux',
+                                   '-p:RuntimeIdentifier=win-x64', '-p:CrossBuild=true']
+                        result = subprocess.run(command, text=True, capture_output=True, check=False)
+                        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                        values = json.loads(result.stdout)['Properties']
+                        self.assertEqual('Generic', values['ZouAgentType'])
+                        self.assertEqual('true', values['CrossBuild'])
+                        self.assertEqual('true' if is_forward else '', values['_ZouForwardAgent'])
+                        self.assertEqual('true' if is_forward else '', values['SkipCrossBuild'])
+                        self.assertEqual('true', values['BuildWin'])
+                        self.assertEqual('false' if is_forward else 'true', values['BuildOsx'])
+                        self.assertEqual('false' if is_forward else 'true', values['BuildLinux'])
+                        results.append(values)
+                self.assertEqual(*results)
+
     def test_default_can_be_selected_before_import(self):
         root = agent(before='<PropertyGroup><ZouDefaultPlatform>arm64</ZouDefaultPlatform></PropertyGroup>')
         output = self.run_graph(root)
@@ -86,15 +111,15 @@ class AgentPlatformGraphTests(unittest.TestCase):
         root = agent('''<ImportProject Include="child.msbuildproj"><Platform>x86</Platform></ImportProject>
 <ImportProject Include="child.msbuildproj"><Platform>x64</Platform></ImportProject>''', forward='Cs.Forward.props')
         child = f'''<Project DefaultTargets="Build">
-<Import Project={quoteattr(str(ROOT / 'Forward.props'))} Condition="'$(Platform)' == 'x86'" />
+<Import Project={quoteattr(str(ROOT / 'Generic.Forward.props'))} Condition="'$(Platform)' == 'x86'" />
 <Import Project={quoteattr(str(ROOT / 'Cs.Forward.props'))} Condition="'$(Platform)' == 'x64'" />
 {imported('Import.targets')}
 </Project>'''
         output = self.run_graph(root, child, Configuration='Release', RuntimeIdentifier='win-arm64', ZouShowAgentType='true')
-        self.assertIn('[Release|win-x86|Forward]', output)
+        self.assertIn('[Release|win-x86|Generic.Forward]', output)
         self.assertIn('[Release|win-x64|CSharp.Forward]', output)
         output = self.run_graph(root, child, target='Clean', Configuration='Release', ZouShowAgentType='true')
-        self.assertIn('[Release|agent|Forward]', output)
+        self.assertIn('[Release|agent|Generic.Forward]', output)
         self.assertIn('[Release|agent|CSharp.Forward]', output)
 
     def test_agent_type_option_propagates_through_nested_graph(self):
@@ -104,6 +129,9 @@ class AgentPlatformGraphTests(unittest.TestCase):
                                 RuntimeIdentifier='win-x64', ZouShowAgentType='true')
         self.assertIn('[Release|win-x64|CSharp.Forward]', output)
         self.assertIn('[Release|win-x64|CSharp.Agent]', output)
+        output = self.run_graph(root, agent(forward='Generic.Agent.props'), Configuration='Release',
+                                RuntimeIdentifier='win-x64', ZouShowAgentType='true')
+        self.assertIn('[Release|win-x64|Generic.Agent]', output)
 
     def test_agent_type_option_identifies_specialized_forwarders(self):
         root = agent('<ImportProject Include="child.msbuildproj" />')
@@ -161,7 +189,7 @@ class AgentPlatformGraphTests(unittest.TestCase):
         self.assertIn('NODE:child|AnyCPU|arm64|win-arm64|win-arm64|', output)
 
     def test_default_does_not_replace_explicit_runtime(self):
-        for sheet in ('Forward.props', 'Cs.Forward.props'):
+        for sheet in ('Generic.Forward.props', 'Cs.Forward.props'):
             with self.subTest(sheet=sheet):
                 output = self.run_graph(agent(forward=sheet), RuntimeIdentifier='win-arm64')
                 self.assertIn('NODE:root|arm64|arm64|win-arm64|win-arm64|', output)

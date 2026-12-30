@@ -59,7 +59,7 @@ Avant les imports C++ et le calcul des runtimes, `Agent.prolog.props` choisit `P
 <PropertyGroup>
   <ZouDefaultPlatform>arm64</ZouDefaultPlatform>
 </PropertyGroup>
-<Import Project="..\zou\Forward.props" />
+<Import Project="..\zou\Generic.Forward.props" />
 ```
 
 Une plateforme, une architecture runtime ou un RID déjà fourni empêche l'application de ce défaut. Un changement de plateforme après l'import de l'agent ne recalcule pas automatiquement les éléments de runtime déjà évalués.

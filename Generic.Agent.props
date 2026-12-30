@@ -1,0 +1,23 @@
+<!--
+Generic agent with common working and package directories.
+-->
+<Project>
+  <PropertyGroup>
+    <_PropertySheetDisplayName>[zou] Generic Agent</_PropertySheetDisplayName>
+    <ZouAgentType>Generic</ZouAgentType>
+  </PropertyGroup>
+
+  <Import Project="Agent.prolog.props" />
+
+  <ImportGroup Label="PropertySheets">
+    <Import Project="Com.WorkDir.props" />
+    <Import Project="Com.PkgDir.props" />
+  </ImportGroup>
+
+  <PropertyGroup>
+    <OutDir Condition="'$(OutDir)' == ''">$([System.IO.Path]::Combine('$(WorkDir)', 'bin', '$(Configuration)', '$(Platform)'))</OutDir>
+    <OutDir>$([MSBuild]::EnsureTrailingSlash('$(OutDir)'))</OutDir>
+  </PropertyGroup>
+
+  <Import Project="Agent.epilog.props" />
+</Project>

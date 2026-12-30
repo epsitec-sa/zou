@@ -119,9 +119,8 @@ Summary:
   <Target Name="ZouGetAgentType" Returns="@(_ZouAgentTypeResult)">
     <ItemGroup>
       <_ZouAgentTypeResult Include="$(MSBuildProjectFullPath)">
-        <_ZouAgentKind Condition="'$(ZouAgentType)' == 'Forward'">Forward</_ZouAgentKind>
-        <_ZouAgentKind Condition="'$(ZouAgentType)' != 'Forward' And '$(_ZouForwardAgent)' == 'true'">$(ZouAgentType).Forward</_ZouAgentKind>
-        <_ZouAgentKind Condition="'$(ZouAgentType)' != 'Forward' And '$(_ZouForwardAgent)' != 'true'">$(ZouAgentType).Agent</_ZouAgentKind>
+        <_ZouAgentKind Condition="'$(_ZouForwardAgent)' == 'true'">$(ZouAgentType).Forward</_ZouAgentKind>
+        <_ZouAgentKind Condition="'$(_ZouForwardAgent)' != 'true'">$(ZouAgentType).Agent</_ZouAgentKind>
       </_ZouAgentTypeResult>
     </ItemGroup>
   </Target>

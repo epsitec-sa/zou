@@ -1,6 +1,8 @@
 # Contexte de redistribution des agents
 
-Un agent qui délègue à d'autres agents peut importer `Forward.props` puis `Import.targets` ; un projet de package importe `Pack.targets`. L'agent qui construit directement une feuille continue d'utiliser l'agent et les targets adaptés à cette feuille. Les projets qui copient eux-mêmes des fichiers et ont besoin des transformations redist doivent également importer `Redist.targets`.
+Un agent qui délègue à d'autres agents peut importer `Generic.Forward.props` puis `Import.targets` ; un projet de package importe `Pack.targets`. `Generic.Agent.props` fournit le même contexte sans désactiver le cross-build local. Les anciens noms `Forward.props` et `Agent.props` restent des alias de compatibilité. L'agent qui construit directement une feuille continue d'utiliser l'agent adapté à cette feuille.
+
+Pour appliquer localement les règles de redistribution aux projets ou aux fichiers, utiliser `Redist.Import.targets`, ou `Redist.Pack.targets` pour créer également un package. Ils importent respectivement `Import.targets` ou `Pack.targets`, puis `Redist.targets`. Les anciens scripts `Cpp`, `Cs`, `Go` et `Goblin` d'import et de pack restent des alias compatibles. Les règles redist sélectionnent aussi les cibles des feuilles ; elles ne se limitent pas aux chemins.
 
 Le contexte est choisi tôt et transmis aux enfants par `ImportProject` :
 

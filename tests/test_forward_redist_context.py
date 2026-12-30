@@ -200,6 +200,64 @@ EndGlobal
 			self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 			self.assertEqual('published', (folder / 'package' / 'component' / 'payload.txt').read_text().strip())
 
+	def test_redist_import_aliases_match_canonical_metadata(self):
+		with tempfile.TemporaryDirectory(prefix='zou-import-alias-') as tmp:
+			folder = pathlib.Path(tmp)
+			path = folder / 'root.msbuildproj'
+			for context in ('true', 'false'):
+				baseline = None
+				for name in ('Redist.Import.targets', 'Cpp.Import.targets', 'Cs.Import.targets', 'Go.Import.targets', 'Goblin.Import.targets'):
+					with self.subTest(context=context, script=name):
+						path.write_text(f'''<Project DefaultTargets="Build">
+{imp('Cs.Agent.props')}
+<ItemGroup>
+	<ImportProject Include="app.csproj"><RedistFolder>component</RedistFolder></ImportProject>
+	<ImportProject Include="native.vcxproj" />
+	<ImportProject Include="module.sln" />
+	<ImportProject Include="worker.goproj" />
+</ItemGroup>
+{imp(name)}
+</Project>''', encoding='utf-8')
+						command = ['dotnet', 'msbuild', str(path), '-nologo', '-v:quiet', '-t:CreateMSBuildProjects', '-getItem:MSBuildProject', '-p:Platform=x64', f'-p:ZouRedist={context}']
+						result = subprocess.run(command, cwd=folder, text=True, capture_output=True, check=False)
+						self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+						items = {item['Identity']: item for item in json.loads(result.stdout)['Items']['MSBuildProject']}
+						if baseline is None:
+							baseline = items
+						else:
+							self.assertEqual(baseline, items)
+						self.assertEqual('Publish', items['app.csproj']['Targets'])
+						for leaf in ('native.vcxproj', 'module.sln', 'worker.goproj'):
+							self.assertEqual('Build', items[leaf]['Targets'])
+						publish = pathlib.Path(items['app.csproj']['PublishDir'])
+						self.assertEqual(context == 'true', publish.name == 'component')
+
+	def test_redist_pack_aliases_produce_same_layout(self):
+		with tempfile.TemporaryDirectory(prefix='zou-pack-alias-') as tmp:
+			base = pathlib.Path(tmp)
+			for context in ('true', 'false'):
+				for name in ('Redist.Pack.targets', 'Cpp.Pack.targets', 'Cs.Pack.targets', 'Go.Pack.targets', 'Goblin.Pack.targets'):
+					with self.subTest(context=context, script=name):
+						folder = base / context / name
+						folder.mkdir(parents=True)
+						root = f'''<Project DefaultTargets="Build">
+{imp('Cs.Agent.props')}
+<ItemGroup><ImportProject Include="leaf.csproj"><RedistFolder>component</RedistFolder></ImportProject></ItemGroup>
+{imp(name)}
+</Project>'''
+						leaf = '''<Project><Target Name="Restore" /><Target Name="Publish">
+<MakeDir Directories="$(PublishDir)" /><WriteLinesToFile File="$(PublishDir)payload.txt" Lines="published" Overwrite="true" />
+</Target></Project>'''
+						(folder / 'root.msbuildproj').write_text(root, encoding='utf-8')
+						(folder / 'leaf.csproj').write_text(leaf, encoding='utf-8')
+						command = ['dotnet', 'msbuild', str(folder / 'root.msbuildproj'), '-nologo', '-v:minimal', '-p:Platform=x64', f'-p:ZouRedist={context}', f'-p:PkgBinDir={folder / "package"}', f'-p:PkgDbgDir={folder / "symbols"}']
+						result = subprocess.run(command, cwd=folder, text=True, capture_output=True, check=False)
+						self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+						expected = folder / 'package'
+						if context == 'true':
+							expected /= 'component'
+						self.assertEqual('published', (expected / 'payload.txt').read_text().strip())
+
 
 if __name__ == '__main__':
 	unittest.main()
