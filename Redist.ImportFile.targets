@@ -39,7 +39,7 @@ Outputs:
     </ItemGroup>
   </Target>
 
-  <Target Name="RedistImportFileTransformLayout" DependsOnTargets="RedistImportFileInit" BeforeTargets="ImportFile">
+  <Target Name="RedistImportFileTransformLayout" Condition="'$(ZouRedist)' != 'false'" DependsOnTargets="RedistImportFileInit" BeforeTargets="ImportFile">
     <Message Condition="'$(ZouDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] RedistImportFileTransformLayout" />
     <ItemGroup>
       <!-- Process output directories -->

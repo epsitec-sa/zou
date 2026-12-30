@@ -25,6 +25,11 @@
     <Import Project="Com.PkgDir.props" />
   </ImportGroup>
 
+  <PropertyGroup>
+    <OutDir Condition="'$(OutDir)' == ''">$([System.IO.Path]::Combine('$(WorkDir)', 'bin', '$(Configuration)', '$(Platform)'))</OutDir>
+    <OutDir>$([MSBuild]::EnsureTrailingSlash('$(OutDir)'))</OutDir>
+  </PropertyGroup>
+
   <Import Project="Agent.epilog.props" />
 
 </Project>

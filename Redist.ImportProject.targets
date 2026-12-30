@@ -117,36 +117,34 @@ Outputs:
   <Target Name="RedistImportProjectTransformLayout" DependsOnTargets="RedistImportProjectInit">
     <Message Condition="'$(ZouDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] RedistImportProjectTransformLayout" />
     <ItemGroup>
-      <!-- Process output directories -->
-      <ImportProject>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj' And '%(ImportProject.ZouRedist)' != 'false'">
         <_ProjectFolder Condition="$([System.String]::new('%(ImportProject.OutDir)').StartsWith('$(OutDir)'))">$([System.String]::new('%(ImportProject.OutDir)').Replace('$(OutDir)', ''))</_ProjectFolder>
       </ImportProject>
-      <ImportProject>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj' And '%(ImportProject.ZouRedist)' != 'false'">
         <_OutputFolder Condition="! $(RedistByRuntime)">%(ImportProject.RedistFolder)</_OutputFolder>
         <_OutputFolder Condition="  $(RedistByRuntime)">$([System.IO.Path]::Combine('%(ImportProject.RuntimeFolder)', '%(ImportProject.RedistFolder)'))</_OutputFolder>
       </ImportProject>
-      <ImportProject>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj' And '%(ImportProject.ZouRedist)' != 'false'">
         <_OutputFolder Condition="$(RedistByFramework)">$([System.IO.Path]::Combine('%(ImportProject.BareTargetFramework)', '%(ImportProject._OutputFolder)'))</_OutputFolder>
       </ImportProject>
-      <ImportProject>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj' And '%(ImportProject.ZouRedist)' != 'false'">
         <_OutputFolder>$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::Combine('%(ImportProject._OutputFolder)', '%(ImportProject._ProjectFolder)'))))</_OutputFolder>
       </ImportProject>
 
-      <ImportProject Condition="$(RedistByRuntime)">
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj' And '%(ImportProject.ZouRedist)' != 'false' And $(RedistByRuntime)">
         <OutDir    >$([System.String]::new('%(ImportProject.OutDir)').Replace('%(Platform)\', ''))</OutDir>
         <PublishDir>$([System.String]::new('%(ImportProject.PublishDir)').Replace('%(Platform)\', ''))</PublishDir>
         <PublishUrl>$([System.String]::new('%(ImportProject.PublishUrl)').Replace('%(Platform)\', ''))</PublishUrl>
       </ImportProject>
-      <ImportProject>
-        <OutDir    >$([System.IO.Path]::GetFullPath('%(ImportProject.OutDir)%(_OutputFolder)'))</OutDir>
-        <PublishDir>$([System.IO.Path]::GetFullPath('%(ImportProject.PublishDir)%(_OutputFolder)'))</PublishDir>
-        <PublishUrl>$([System.IO.Path]::GetFullPath('%(ImportProject.PublishUrl)%(_OutputFolder)'))</PublishUrl>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj' And '%(ImportProject.ZouRedist)' != 'false'">
+        <OutDir    >$([System.IO.Path]::GetFullPath('%(ImportProject.OutDir)%(ImportProject._OutputFolder)'))</OutDir>
+        <PublishDir>$([System.IO.Path]::GetFullPath('%(ImportProject.PublishDir)%(ImportProject._OutputFolder)'))</PublishDir>
+        <PublishUrl>$([System.IO.Path]::GetFullPath('%(ImportProject.PublishUrl)%(ImportProject._OutputFolder)'))</PublishUrl>
       </ImportProject>
-      <ImportProject>
-        <AsmDir Condition="'%(Extension)' == '.vcxproj' Or $([System.String]::Copy('%(Extension)').StartsWith('.sln'))">%(OutDir).cod\</AsmDir>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj' And '%(ImportProject.ZouRedist)' != 'false'">
+        <AsmDir Condition="'%(ImportProject.Extension)' == '.vcxproj' Or $([System.String]::Copy('%(ImportProject.Extension)').StartsWith('.sln'))">%(ImportProject.OutDir).cod\</AsmDir>
       </ImportProject>
 
-      <!-- Remove temporary metadata -->
       <ImportProject RemoveMetadata="_ProjectFolder;_OutputFolder" />
     </ItemGroup>
   </Target>
@@ -159,43 +157,29 @@ Outputs:
     <Message  Condition="$(RedistDebug)" Importance="high" Text=" " />
 
     <ItemGroup>
-      <ImportProject>
-        <_ZouAgentType>$(ZouAgentType)</_ZouAgentType>
-        <!-- If zou agent is CppAgent, use Build target -->
-        <_UseBuildTarget Condition="'$(ZouAgentType)' == 'Cpp' Or '$(ZouAgentType)' == 'Go'">true</_UseBuildTarget>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj'">
+        <Targets Condition="'%(ImportProject.Targets)' == '' And '%(ImportProject.ZouLeafTarget)' != ''">%(ImportProject.ZouLeafTarget)</Targets>
       </ImportProject>
-      <ImportProject>
-        <!-- else use Publish target -->
-        <_UseBuildTarget Condition="'%(ImportProject._UseBuildTarget)' == ''">false</_UseBuildTarget>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj'">
+        <Targets Condition="'%(ImportProject.Targets)' == '' And ('%(ImportProject.Extension)' == '.csproj' Or '%(ImportProject.Extension)' == '.fsproj' Or '%(ImportProject.Extension)' == '.vbproj')">Publish</Targets>
       </ImportProject>
-
-      <!-- Set Targets default -->
-      <ImportProject>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj'">
+        <Targets Condition="'%(ImportProject.Targets)' == '' And ('%(ImportProject.Extension)' == '.vcxproj' Or '%(ImportProject.Extension)' == '.goproj' Or $([System.String]::Copy('%(ImportProject.Extension)').StartsWith('.sln')))">Build</Targets>
+      </ImportProject>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj'">
+        <Targets Condition="'%(ImportProject.Targets)' == '' And ('$(ZouAgentType)' == 'Cpp' Or '$(ZouAgentType)' == 'Go')">Build</Targets>
+      </ImportProject>
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj'">
         <Targets Condition="'%(ImportProject.Targets)' == ''">Publish</Targets>
-        <Targets Condition="'%(ImportProject.Targets)' == '' And %(_UseBuildTarget)">Build</Targets>
       </ImportProject>
-
-      <!-- Keep only one of OutDir or PublishDir-PublishUrl -->
-      <ImportProject>
-        <OutDir        Condition="%(_UseBuildTarget) == false" />
-        <PublishDir    Condition="%(_UseBuildTarget) == true" />
-        <PublishUrl    Condition="%(_UseBuildTarget) == true" />
+      <ImportProject Condition="'%(ImportProject.Extension)' != '.msbuildproj'">
+        <OutDir Condition="'%(ImportProject.Targets)' == 'Publish'" />
+        <PublishDir Condition="'%(ImportProject.Targets)' == 'Build'" />
+        <PublishUrl Condition="'%(ImportProject.Targets)' == 'Build'" />
+        <SelfContained Condition="'%(ImportProject.SelfContained)' == '' And '%(ImportProject.Targets)' == 'Publish'">true</SelfContained>
+        <SelfContained Condition="'%(ImportProject.SelfContained)' == '' And '%(ImportProject.Targets)' == 'Build'">false</SelfContained>
+        <BareTargetFramework Condition="'%(ImportProject.BareTargetFramework)' == '' And '%(ImportProject.Targets)' == 'Publish'">$(CoreTargetFramework)</BareTargetFramework>
       </ImportProject>
-
-      <!-- Set SelfContained to true by default when publishing -->
-      <ImportProject>
-        <SelfContained Condition="'%(ImportProject.SelfContained)' == '' And %(_UseBuildTarget) == false">true</SelfContained>
-      </ImportProject>
-      <ImportProject>
-        <SelfContained Condition="'%(ImportProject.SelfContained)' == ''">false</SelfContained>
-      </ImportProject>
-
-      <ImportProject>
-        <BareTargetFramework Condition="'%(ImportProject.BareTargetFramework)' == '' And %(_UseBuildTarget) == false">$(CoreTargetFramework)</BareTargetFramework>
-      </ImportProject>
-
-      <!-- Remove temporary metadata -->
-      <ImportProject RemoveMetadata="_UseBuildTarget;_ZouAgentType" Condition="!$(RedistDebug)" />
     </ItemGroup>
 
     <LogItems Condition="$(RedistDebug)" Items="@(ImportProject)" Title="RedistUpdateTarget.ImportProject.OUT" />

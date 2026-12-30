@@ -69,6 +69,82 @@ class AgentPlatformGraphTests(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
             self.assertIn(f'NODE:root|x64|x64||{HOST_OS}-x64|', result.stdout)
 
+    def test_agent_log_prefix_shows_platform_without_parent_framework(self):
+        root = agent('''<ImportProject Include="child.msbuildproj"><Platform>x86</Platform></ImportProject>
+<ImportProject Include="child.msbuildproj"><Platform>x64</Platform></ImportProject>''',
+                     forward='Cs.Forward.props', before='<PropertyGroup><BareTargetFramework>net8.0</BareTargetFramework></PropertyGroup>')
+        output = self.run_graph(root, agent(), Configuration='Release', RuntimeIdentifier='win-arm64')
+        for architecture in ('x86', 'x64'):
+            self.assertIn(f'[Release|win-{architecture}]', output)
+            self.assertIn(f'NODE:child|{architecture}|{architecture}|win-{architecture}|win-{architecture}|', output)
+        self.assertLess(output.index('[Release|win-x86]'), output.index('NODE:child|x86|'))
+        self.assertLess(output.index('NODE:child|x86|'), output.index('[Release|win-x64]'))
+        self.assertLess(output.index('[Release|win-x64]'), output.index('NODE:child|x64|'))
+        self.assertNotIn('|net8.0]', output)
+
+    def test_agent_type_option_uses_child_type_per_platform(self):
+        root = agent('''<ImportProject Include="child.msbuildproj"><Platform>x86</Platform></ImportProject>
+<ImportProject Include="child.msbuildproj"><Platform>x64</Platform></ImportProject>''', forward='Cs.Forward.props')
+        child = f'''<Project DefaultTargets="Build">
+<Import Project={quoteattr(str(ROOT / 'Forward.props'))} Condition="'$(Platform)' == 'x86'" />
+<Import Project={quoteattr(str(ROOT / 'Cs.Forward.props'))} Condition="'$(Platform)' == 'x64'" />
+{imported('Import.targets')}
+</Project>'''
+        output = self.run_graph(root, child, Configuration='Release', RuntimeIdentifier='win-arm64', ZouShowAgentType='true')
+        self.assertIn('[Release|win-x86|Forward]', output)
+        self.assertIn('[Release|win-x64|CSharp.Forward]', output)
+        output = self.run_graph(root, child, target='Clean', Configuration='Release', ZouShowAgentType='true')
+        self.assertIn('[Release|agent|Forward]', output)
+        self.assertIn('[Release|agent|CSharp.Forward]', output)
+
+    def test_agent_type_option_propagates_through_nested_graph(self):
+        root = agent('<ImportProject Include="child.msbuildproj" />')
+        child = agent('<ImportProject Include="grandchild.msbuildproj" />', forward='Cs.Forward.props')
+        output = self.run_graph(root, child, agent(forward='Cs.Agent.props'), Configuration='Release',
+                                RuntimeIdentifier='win-x64', ZouShowAgentType='true')
+        self.assertIn('[Release|win-x64|CSharp.Forward]', output)
+        self.assertIn('[Release|win-x64|CSharp.Agent]', output)
+
+    def test_agent_type_option_identifies_specialized_forwarders(self):
+        root = agent('<ImportProject Include="child.msbuildproj" />')
+        for sheet, kind in (('Cpp.Forward.props', 'Cpp.Forward'), ('Go.Forward.props', 'Go.Forward'),
+                            ('Goblin.Forward.props', 'Goblin.Forward')):
+            with self.subTest(sheet=sheet):
+                child = agent(forward=sheet, before='<PropertyGroup><Version>1.0</Version></PropertyGroup>')
+                output = self.run_graph(root, child, Configuration='Release', RuntimeIdentifier='win-x64',
+                                        ZouShowAgentType='true')
+                self.assertIn(f'[Release|win-x64|{kind}]', output)
+
+    def test_agent_type_option_does_not_query_leaf_projects(self):
+        root = agent('<ImportProject Include="child.csproj"><Targets>Build</Targets></ImportProject>', forward='Cs.Forward.props')
+        child = '<Project><Target Name="Restore" /><Target Name="Build" /></Project>'
+        output = self.run_graph(root, child, child_name='child.csproj', Configuration='Release',
+                                RuntimeIdentifier='win-x64', ZouShowAgentType='true')
+        self.assertIn('[Release|win-x64]', output)
+        self.assertNotIn('|CSharp.Forward]', output)
+
+    def test_go_parent_does_not_add_go_suffix_to_agent(self):
+        root = agent('<ImportProject Include="child.msbuildproj" />', forward='Go.Forward.props',
+                     before='<PropertyGroup><Version>1.0</Version></PropertyGroup>')
+        output = self.run_graph(root, agent(), Configuration='Release', RuntimeIdentifier='win-x64')
+        lines = [line for line in output.splitlines() if 'child.msbuildproj' in line and '[Release|' in line]
+        self.assertTrue(lines, output)
+        self.assertTrue(all('[Release|win-x64]' in line for line in lines), output)
+
+    def test_explicit_agent_prefix_is_preserved(self):
+        root = agent('<ImportProject Include="child.msbuildproj"><Prefix>custom</Prefix></ImportProject>',
+                     forward='Cs.Forward.props', before='<PropertyGroup><BareTargetFramework>net8.0</BareTargetFramework></PropertyGroup>')
+        output = self.run_graph(root, agent(), Configuration='Release', RuntimeIdentifier='win-x64')
+        self.assertIn('[custom]', output)
+        self.assertNotIn('[custom|', output)
+
+    def test_leaf_log_prefix_retains_platform_and_framework(self):
+        root = agent('<ImportProject Include="child.csproj"><Targets>Build</Targets></ImportProject>',
+                     forward='Cs.Forward.props', before='<PropertyGroup><BareTargetFramework>net8.0</BareTargetFramework></PropertyGroup>')
+        child = '<Project><Target Name="Restore" /><Target Name="Build" /></Project>'
+        output = self.run_graph(root, child, child_name='child.csproj', Configuration='Release', RuntimeIdentifier='win-x64')
+        self.assertIn('[Release|win-x64|net8.0]', output)
+
     def test_child_metadata_overrides_options_across_nested_agents(self):
         root = agent('''<ImportProject Include="child.msbuildproj"><Platform>x86</Platform></ImportProject>
 <ImportProject Include="child.msbuildproj"><Platform>x64</Platform></ImportProject>''')

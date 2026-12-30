@@ -105,9 +105,26 @@ Summary:
   <Import Project="hook.directory.build.props" Condition="'$(ZouAgentType)' != 'Cpp' And '$(ZouDirectoryBuildProps)' == ''"/>
 
   <PropertyGroup>
+    <ZouRedist Condition="'$(ZouRedist)' == '' And '$(MSBuildProjectExtension)' == '.vcxproj'">false</ZouRedist>
+    <ZouRedist Condition="'$(ZouRedist)' == ''">true</ZouRedist>
     <ZouDefaultPlatform Condition="'$(ZouDefaultPlatform)' == ''">x64</ZouDefaultPlatform>
     <Platform Condition="'$(Platform)' == '' And '$(RuntimePlatform)' == '' And '$(RuntimeIdentifier)' == ''">$(ZouDefaultPlatform)</Platform>
   </PropertyGroup>
+
+  <Target Name="ZouCheckLayoutContext" BeforeTargets="Build;Clean;CreateMSBuildProjects">
+    <Error Condition="'$(ZouRedist)' != 'true' And '$(ZouRedist)' != 'false'" Text="Invalid ZouRedist '$(ZouRedist)': expected true or false." />
+    <Error Condition="'$(ZouLeafTarget)' != '' And '$(ZouLeafTarget)' != 'Build' And '$(ZouLeafTarget)' != 'Publish'" Text="Invalid ZouLeafTarget '$(ZouLeafTarget)': expected Build or Publish." />
+  </Target>
+
+  <Target Name="ZouGetAgentType" Returns="@(_ZouAgentTypeResult)">
+    <ItemGroup>
+      <_ZouAgentTypeResult Include="$(MSBuildProjectFullPath)">
+        <_ZouAgentKind Condition="'$(ZouAgentType)' == 'Forward'">Forward</_ZouAgentKind>
+        <_ZouAgentKind Condition="'$(ZouAgentType)' != 'Forward' And '$(_ZouForwardAgent)' == 'true'">$(ZouAgentType).Forward</_ZouAgentKind>
+        <_ZouAgentKind Condition="'$(ZouAgentType)' != 'Forward' And '$(_ZouForwardAgent)' != 'true'">$(ZouAgentType).Agent</_ZouAgentKind>
+      </_ZouAgentTypeResult>
+    </ItemGroup>
+  </Target>
 
   <!-- Save TargetFramework, PlatformToolset, Platform and OutDir -->
   <PropertyGroup Condition="'$(ZouAgentType)' == 'Cpp'">

@@ -32,6 +32,8 @@
       <PkgDir           >$(PkgDir)</PkgDir>
       <PkgBinDir        >$(PkgBinDir)</PkgBinDir>
       <RedistFolder     >$(RedistFolder)</RedistFolder>
+      <ZouRedist        >$(ZouRedist)</ZouRedist>
+      <ZouLeafTarget    >$(ZouLeafTarget)</ZouLeafTarget>
 
       <Configuration    >$(Configuration)</Configuration>
       <PlatformToolset  >$(PlatformToolset)</PlatformToolset>
@@ -40,6 +42,7 @@
       <Sign        Condition="'$(Sign)'        != ''">$(Sign)</Sign>
       <RedistDebug Condition="'$(RedistDebug)' != ''">$(RedistDebug)</RedistDebug>
       <ImportDebug Condition="'$(ImportDebug)' != ''">$(ImportDebug)</ImportDebug>
+      <ZouShowAgentType Condition="'$(ZouShowAgentType)' != ''">$(ZouShowAgentType)</ZouShowAgentType>
 
       <!-- CSharp only -->
       <TfmDebug             Condition="'$(ZouAgentType)' == 'CSharp' And '$(TfmDebug)'               != ''">$(TfmDebug)</TfmDebug>
@@ -52,6 +55,8 @@
 
   <Target Name="ImportProjectInit">
     <Message Condition="'$(ImportDebug)' == 'true'" Importance="high" Text="%24 [$(MSBuildProjectFile)] ImportProjectInit" />
+    <Error Condition="'%(ImportProject.ZouRedist)' != '' And '%(ImportProject.ZouRedist)' != 'true' And '%(ImportProject.ZouRedist)' != 'false'" Text="ImportProject '%(ImportProject.Identity)' has invalid ZouRedist '%(ImportProject.ZouRedist)': expected true or false." />
+    <Error Condition="'%(ImportProject.ZouLeafTarget)' != '' And '%(ImportProject.ZouLeafTarget)' != 'Build' And '%(ImportProject.ZouLeafTarget)' != 'Publish'" Text="ImportProject '%(ImportProject.Identity)' has invalid ZouLeafTarget '%(ImportProject.ZouLeafTarget)': expected Build or Publish." />
 
     <ItemGroup>
       <!--
@@ -188,11 +193,24 @@
     <Message  Condition="'$(ImportDebug)' == 'true'" Importance="high" Text=" " />
   </Target>
 
+  <Target Name="ZouResolveAgentTypes" AfterTargets="CreateMSBuildProjects" Condition="'$(ZouShowAgentType)' == 'true'" Outputs="%(MSBuildProject.Identity);%(MSBuildProject.Properties)">
+    <MSBuild Condition="'%(MSBuildProject.Extension)' == '.msbuildproj'" Projects="%(MSBuildProject.Identity)" Targets="ZouGetAgentType" RemoveProperties="%(MSBuildProject._ZouRemoveProperties)" Properties="%(MSBuildProject.Properties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_ZouAgentTypes" />
+    </MSBuild>
+    <Error Condition="'%(MSBuildProject.Extension)' == '.msbuildproj' And '@(_ZouAgentTypes)' == ''" Text="Cannot determine the zou agent type for '%(MSBuildProject.Identity)'." />
+    <ItemGroup>
+      <MSBuildProject Condition="'%(MSBuildProject.Extension)' == '.msbuildproj'">
+        <_ZouAgentKind>@(_ZouAgentTypes->'%(_ZouAgentKind)')</_ZouAgentKind>
+      </MSBuildProject>
+    </ItemGroup>
+  </Target>
+
   <Target Name="UpdateMSBuildProjects" DependsOnTargets="CreateMSBuildProjects">
     <Message Condition="'$(ImportDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] UpdateMSBuildProjects" />
 
     <ItemGroup>
       <MSBuildProject>
+        <Targets Condition="'%(MSBuildProject.UseMsBuildTask)' == 'true' And '%(MSBuildProject.Targets)' == ''">Build</Targets>
         <Command Condition="'%(MSBuildProject.RuntimeType)' == 'Full' And Exists('$(MSBuildToolsPath)\msbuild.exe')">"$(MSBuildToolsPath)\msbuild"</Command>
       </MSBuildProject>
       <MSBuildProject>
@@ -223,7 +241,10 @@
         <Options Condition="'%(MSBuildProject.Properties)' != ''">%(Options) %(MSBuildProject.PropertyOptions)</Options>
       </MSBuildProject>
 
-      <!-- Compute Prefix: [Release|win-x64|Core]  -->
+      <!-- Compute Prefix: [Release|agent] or [Release|win-x64|Core] -->
+      <!--<MSBuildProject>
+        <Prefix Condition="'%(MSBuildProject.Prefix)' == '' And '%(MSBuildProject.Extension)' == '.msbuildproj'">$(Configuration)|agent</Prefix>
+      </MSBuildProject>-->
       <MSBuildProject>
         <Prefix Condition="'%(MSBuildProject.Prefix)' == '' And '%(RuntimeIdentifier)' == '' And '%(MSBuildProject.Platform)' == ''" >$(Configuration)|auto</Prefix>
       </MSBuildProject>
@@ -235,6 +256,9 @@
       </MSBuildProject>
       <MSBuildProject>
         <Prefix Condition="'%(MSBuildProject.Prefix)' == '' And '%(RuntimeIdentifier)' != ''" >$(Configuration)|%(RuntimeIdentifier)</Prefix>
+      </MSBuildProject>
+      <MSBuildProject Condition="'%(MSBuildProject._ZouAgentKind)' != ''">
+        <Prefix>%(MSBuildProject.Prefix)|%(MSBuildProject._ZouAgentKind)</Prefix>
       </MSBuildProject>
     </ItemGroup>
 
@@ -248,9 +272,11 @@
   <Target Name="ImportProjectClean" Condition="@(ImportProject->Count()) > 0" DependsOnTargets="CreateMSBuildProjects" Returns="%(MSBuildProject.Identity)">
     <Message Condition="'$(ImportDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] ImportProjectClean.Begin(MSBuildRuntimeType=$(MSBuildRuntimeType), TargetFrameworks=$(TargetFrameworks))" />
 
-    <Message Condition="'%(RuntimeIdentifier)' == '' And '%(MSBuildProject.Platform)' == ''" Importance="high" Text="$(L2m)[$(Configuration)|auto] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
-    <Message Condition="'%(RuntimeIdentifier)' == '' And '%(MSBuildProject.Platform)' != ''" Importance="high" Text="$(L2m)[$(Configuration)|%(MSBuildProject.Platform)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
-    <Message Condition="'%(RuntimeIdentifier)' != ''"                         Importance="high" Text="$(L2m)[$(Configuration)|%(RuntimeIdentifier)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
+    <Message Condition="'%(MSBuildProject.Extension)' == '.msbuildproj' And '%(MSBuildProject._ZouAgentKind)' == ''" Importance="high" Text="$(L2m)[$(Configuration)|agent] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
+    <Message Condition="'%(MSBuildProject.Extension)' == '.msbuildproj' And '%(MSBuildProject._ZouAgentKind)' != ''" Importance="high" Text="$(L2m)[$(Configuration)|agent|%(MSBuildProject._ZouAgentKind)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
+    <Message Condition="'%(MSBuildProject.Extension)' != '.msbuildproj' And '%(RuntimeIdentifier)' == '' And '%(MSBuildProject.Platform)' == ''" Importance="high" Text="$(L2m)[$(Configuration)|auto] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
+    <Message Condition="'%(MSBuildProject.Extension)' != '.msbuildproj' And '%(RuntimeIdentifier)' == '' And '%(MSBuildProject.Platform)' != ''" Importance="high" Text="$(L2m)[$(Configuration)|%(MSBuildProject.Platform)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
+    <Message Condition="'%(MSBuildProject.Extension)' != '.msbuildproj' And '%(RuntimeIdentifier)' != ''" Importance="high" Text="$(L2m)[$(Configuration)|%(RuntimeIdentifier)] $(T3)%(MSBuildProject.BundleRelativeSrcDir)%(RecursiveDir)$(T2)%(FileName)%(Extension)$(XC)" />
 
     <Delete Files="%(MSBuildProject.RootDir)%(Directory)\obj\project.assets.json" />
 
@@ -261,7 +287,8 @@
 
   <!-- ================ ImportProject ================ -->
 
-  <Target Name="ImportProject" Condition="$(BuildAny) And @(ImportProject->Count()) > 0" DependsOnTargets="UpdateMSBuildProjects" Returns="%(MSBuildProject.Identity)">
+  <!-- Batch the log and invocation together, including distinct calls to the same project. -->
+  <Target Name="ImportProject" Condition="$(BuildAny) And @(ImportProject->Count()) > 0" DependsOnTargets="UpdateMSBuildProjects" Outputs="%(MSBuildProject.Identity);%(MSBuildProject.Properties);%(MSBuildProject.Targets);%(MSBuildProject.Prefix);%(MSBuildProject.Options);%(MSBuildProject.BundleRelativeDstDir)" Returns="%(MSBuildProject.Identity)">
     <PropertyGroup>
       <CmdPrompt>$(Cyan)$(MSBuildProjectFile)$(Yellow) %24 $(XC)</CmdPrompt>
     </PropertyGroup>
@@ -269,19 +296,19 @@
     <Message Condition="'$(ImportDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] ImportProject" />
     <!-- Append RuntimeType and TargetFramework to MSBuildProject.Prefix -->
     <ItemGroup>
-      <MSBuildProject Condition="'%(MSBuildProject.RuntimeType)' != '' And '$(TargetFramework)' == ''">
+      <MSBuildProject Condition="'%(MSBuildProject.Extension)' != '.msbuildproj' And '%(MSBuildProject.RuntimeType)' != '' And '$(TargetFramework)' == ''">
         <Prefix>%(Prefix)|%(MSBuildProject.RuntimeType)</Prefix>
         <PrefixDbg>1</PrefixDbg>
       </MSBuildProject>
-      <MSBuildProject Condition="'%(MSBuildProject.Targets)' != '' And '$(TargetFramework)' == '' And '$(ZouAgentType)' == 'CSharp' And '%(MSBuildProject.BareTargetFramework)' != ''">
+      <MSBuildProject Condition="'%(MSBuildProject.Extension)' != '.msbuildproj' And '%(MSBuildProject.Targets)' != '' And '$(TargetFramework)' == '' And '$(ZouAgentType)' == 'CSharp' And '%(MSBuildProject.BareTargetFramework)' != ''">
         <Prefix>%(Prefix)|%(MSBuildProject.BareTargetFramework)</Prefix>
         <PrefixDbg>2</PrefixDbg>
       </MSBuildProject>
-      <MSBuildProject Condition="'%(MSBuildProject.Targets)' != '' And '$(TargetFramework)' != '' And '$(ZouAgentType)' == 'CSharp'">
+      <MSBuildProject Condition="'%(MSBuildProject.Extension)' != '.msbuildproj' And '%(MSBuildProject.Targets)' != '' And '$(TargetFramework)' != '' And '$(ZouAgentType)' == 'CSharp'">
         <Prefix>%(Prefix)|$(TargetFramework)</Prefix>
         <PrefixDbg>3</PrefixDbg>
       </MSBuildProject>
-      <MSBuildProject Condition="'$(ZouAgentType)' == 'Go'">
+      <MSBuildProject Condition="'%(MSBuildProject.Extension)' != '.msbuildproj' And '$(ZouAgentType)' == 'Go'">
         <Prefix>%(Prefix)|go</Prefix>
         <PrefixDbg>4</PrefixDbg>
       </MSBuildProject>
@@ -316,8 +343,8 @@
     <Message Condition="!%(MSBuildProject.UseMSBuildTask) And '$(ZouCmd)' == 'true'" Importance="high" Text='$(CmdPrompt)$(T2)%(Command)$(XC) %(Options) "%(MSBuildProject.Identity)"' />
     <Exec    Condition="!%(MSBuildProject.UseMSBuildTask)" Command='%(Command) %(Options) "%(MSBuildProject.Identity)"' UseUtf8Encoding="$(ZouImportProjectUseUtf8Encoding)" />
 
-    <Message Condition="%(MSBuildProject.UseMSBuildTask) And '$(ZouCmd)' == 'true'" Importance="high" Text='$(CmdPrompt)$(T2)MSBuild$(XC) Projects="%(MSBuildProject.Identity)" Properties="%(Properties)"' />
-    <MSBuild Condition="%(MSBuildProject.UseMSBuildTask)" Targets="Build" Projects="%(MSBuildProject.Identity)" RemoveProperties="%(MSBuildProject._ZouRemoveProperties)" Properties="%(Properties)" />
+    <Message Condition="%(MSBuildProject.UseMSBuildTask) And '$(ZouCmd)' == 'true'" Importance="high" Text='$(CmdPrompt)$(T2)MSBuild$(XC) Projects="%(MSBuildProject.Identity)" Targets="%(MSBuildProject.Targets)" Properties="%(Properties)"' />
+    <MSBuild Condition="%(MSBuildProject.UseMSBuildTask)" Targets="%(MSBuildProject.Targets)" Projects="%(MSBuildProject.Identity)" RemoveProperties="%(MSBuildProject._ZouRemoveProperties)" Properties="%(Properties)" />
 
     <CallTarget Targets="_DeleteLastBuildState" Condition="'$(BuildingInsideVisualStudio)'=='true'" />
 

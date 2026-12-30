@@ -39,7 +39,7 @@ Outputs:
     </ItemGroup>
   </Target>
 
-  <Target Name="RedistCopyFileTransformLayout" DependsOnTargets="RedistCopyFileInit" BeforeTargets="CopyFile;CopyFileClean">
+  <Target Name="RedistCopyFileTransformLayout" Condition="'$(ZouRedist)' != 'false'" DependsOnTargets="RedistCopyFileInit" BeforeTargets="CopyFile;CopyFileClean">
     <Message Condition="'$(ZouDebug)' == 'true'" Importance="high" Text="### [$(MSBuildProjectFile)] RedistCopyFileTransformLayout" />
     <ItemGroup>
       <!-- Process output directories -->
