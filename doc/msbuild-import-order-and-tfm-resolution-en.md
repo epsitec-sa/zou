@@ -5,6 +5,8 @@ co-author: Claude Sonnet 5 Medium
 
 # MSBuild Import Order and TargetFramework Resolution
 
+[Français](msbuild-import-order-and-tfm-resolution-fr.md)
+
 ## Purpose
 
 This document explains the exact MSBuild import order for SDK-style projects

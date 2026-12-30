@@ -5,6 +5,8 @@ co-author: Claude Sonnet 5 Medium
 
 # Le split outer/inner build
 
+[English](outer-inner-build-split-en.md)
+
 ## Objectif
 
 Ce document explique ce qu'est le split outer/inner build du SDK .NET, à

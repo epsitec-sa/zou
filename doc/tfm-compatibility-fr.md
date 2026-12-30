@@ -5,6 +5,8 @@ co-author: Claude Sonnet 5 Medium
 
 # Compatibilité entre Target Framework Monikers (TFM)
 
+[English](tfm-compatibility-en.md)
+
 ## Objectif
 
 Ce document décrit les règles de compatibilité entre les différents Target

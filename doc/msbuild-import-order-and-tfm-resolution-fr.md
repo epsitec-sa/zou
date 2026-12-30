@@ -5,6 +5,8 @@ co-author: Claude Sonnet 5 Medium
 
 # Ordre d'import MSBuild et résolution de TargetFramework
 
+[English](msbuild-import-order-and-tfm-resolution-en.md)
+
 ## Objectif
 
 Ce document explique l'ordre d'import MSBuild exact pour les projets de

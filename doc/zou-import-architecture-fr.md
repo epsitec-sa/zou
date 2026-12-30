@@ -5,6 +5,8 @@ co-author: GitHub Copilot
 
 # Architecture d'importation MSBuild ZOU (SDK + TFM Babouchka)
 
+[English](zou-import-architecture-en.md)
+
 ## Objectif
 
 Ce document décrit l'architecture complète de la chaîne d'importation MSBuild utilisée dans les projets basés sur ZOU. Il explique comment deux chaînes d'importation imbriquées (les "babouchkas" ou poupées russes) collaborent pour fournir une configuration centralisée avec des capacités de surcharge granulaires à plusieurs niveaux.

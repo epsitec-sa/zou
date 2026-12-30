@@ -1,5 +1,7 @@
 # Contexte de redistribution des agents
 
+[English](forwarding-layout-en.md)
+
 Un agent qui délègue à d'autres agents peut importer `Generic.Forward.props` puis `Import.targets` ; un projet de package importe `Pack.targets`. `Generic.Agent.props` fournit le même contexte sans désactiver le cross-build local. Les anciens noms `Forward.props` et `Agent.props` restent des alias de compatibilité. L'agent qui construit directement une feuille continue d'utiliser l'agent adapté à cette feuille.
 
 Pour appliquer localement les règles de redistribution aux projets ou aux fichiers, utiliser `Redist.Import.targets`, ou `Redist.Pack.targets` pour créer également un package. Ils importent respectivement `Import.targets` ou `Pack.targets`, puis `Redist.targets`. Les anciens scripts `Cpp`, `Cs`, `Go` et `Goblin` d'import et de pack restent des alias compatibles. Les règles redist sélectionnent aussi les cibles des feuilles ; elles ne se limitent pas aux chemins.

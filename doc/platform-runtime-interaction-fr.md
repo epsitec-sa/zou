@@ -1,5 +1,7 @@
 # Plateforme, architecture et Runtime Identifier dans zou
 
+[English](platform-runtime-interaction-en.md)
+
 Ce document décrit les interactions entre les propriétés MSBuild et les agents zou. Les valeurs obtenues dépendent du projet, de l'ordre des imports, du framework et des propriétés déjà définies lors de l'évaluation. Les exemples ci-dessous supposent que le projet importe les fichiers zou mentionnés.
 
 ## Vue d'ensemble
