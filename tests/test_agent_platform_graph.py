@@ -107,6 +107,20 @@ class AgentPlatformGraphTests(unittest.TestCase):
         self.assertLess(output.index('[Release|win-x64]'), output.index('NODE:child|x64|'))
         self.assertNotIn('|net8.0]', output)
 
+    def test_root_agent_uses_the_same_log_prefix_as_children(self):
+        root = agent('<ImportProject Include="child.msbuildproj" />')
+        child = agent(forward='Cs.Agent.props')
+        output = self.run_graph(root, child, Configuration='Release', RuntimeIdentifier='win-x64',
+                                ZouShowAgentType='true')
+        root_line = '[Release|win-x64|Generic.Forward]'
+        child_line = '[Release|win-x64|CSharp.Agent]'
+        self.assertEqual(2, output.count(root_line), output)
+        self.assertEqual(2, output.count(child_line), output)
+        self.assertLess(output.index(root_line), output.index(child_line))
+        self.assertGreater(output.rindex(root_line), output.rindex(child_line))
+        self.assertIn('root.msbuildproj', output)
+        self.assertIn('child.msbuildproj', output)
+
     def test_agent_type_option_uses_child_type_per_platform(self):
         root = agent('''<ImportProject Include="child.msbuildproj"><Platform>x86</Platform></ImportProject>
 <ImportProject Include="child.msbuildproj"><Platform>x64</Platform></ImportProject>''', forward='Cs.Forward.props')
@@ -148,8 +162,9 @@ class AgentPlatformGraphTests(unittest.TestCase):
         child = '<Project><Target Name="Restore" /><Target Name="Build" /></Project>'
         output = self.run_graph(root, child, child_name='child.csproj', Configuration='Release',
                                 RuntimeIdentifier='win-x64', ZouShowAgentType='true')
-        self.assertIn('[Release|win-x64]', output)
-        self.assertNotIn('|CSharp.Forward]', output)
+        self.assertIn('[Release|win-x64|CSharp.Forward]', output)
+        self.assertIn('child.csproj', output)
+        self.assertNotIn('child.csproj', next(line for line in output.splitlines() if '|CSharp.Forward]' in line))
 
     def test_go_parent_does_not_add_go_suffix_to_agent(self):
         root = agent('<ImportProject Include="child.msbuildproj" />', forward='Go.Forward.props',

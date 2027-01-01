@@ -3,6 +3,7 @@
 
   <PropertyGroup>
     <ImportProjectTargetsImported>true</ImportProjectTargetsImported>
+    <ZouRootAgent Condition="'$(ZouAgentType)' != '' And '$(ZouRootAgent)' == ''">true</ZouRootAgent>
   </PropertyGroup>
 
   <Import Project="Sign.targets" Condition="'$(SignTargetsImported)' == ''" />
@@ -26,6 +27,7 @@
 
       <WorkDir          >$(WorkDir)</WorkDir>
       <OutDir           >$(OutDir)</OutDir>
+      <ZouRootAgent     >false</ZouRootAgent>
       <PublishDir       >$(PublishDir)</PublishDir>
       <PublishUrl       >$(PublishUrl)</PublishUrl>
       <PackSourceDir    >$(PackSourceDir)</PackSourceDir>
@@ -349,6 +351,34 @@
     <CallTarget Targets="_DeleteLastBuildState" Condition="'$(BuildingInsideVisualStudio)'=='true'" />
 
     <Message Importance="high" Text="$(_ZouImportProjectFooter)" />
+  </Target>
+
+  <Target Name="ZouLogRootAgentBegin" BeforeTargets="ImportProject" Condition="'$(ZouRootAgent)' == 'true' And '$(ZouAgentType)' != ''">
+    <PropertyGroup>
+      <_ZouRootAgentPrefix>$(Configuration)</_ZouRootAgentPrefix>
+      <_ZouRootAgentPrefix Condition="'$(RuntimeIdentifier)' != ''">$(_ZouRootAgentPrefix)|$(RuntimeIdentifier)</_ZouRootAgentPrefix>
+      <_ZouRootAgentPrefix Condition="'$(RuntimeIdentifier)' == '' And '$(RuntimeFolder)' != ''">$(_ZouRootAgentPrefix)|$(RuntimeFolder)</_ZouRootAgentPrefix>
+      <_ZouRootAgentPrefix Condition="'$(RuntimeIdentifier)' == '' And '$(RuntimeFolder)' == '' And '$(Platform)' != ''">$(_ZouRootAgentPrefix)|$(Platform)</_ZouRootAgentPrefix>
+      <_ZouRootAgentKind Condition="'$(ZouShowAgentType)' == 'true' And '$(_ZouForwardAgent)' == 'true'">$(ZouAgentType).Forward</_ZouRootAgentKind>
+      <_ZouRootAgentKind Condition="'$(ZouShowAgentType)' == 'true' And '$(_ZouForwardAgent)' != 'true'">$(ZouAgentType).Agent</_ZouRootAgentKind>
+      <_ZouRootAgentPrefix Condition="'$(_ZouRootAgentKind)' != ''">$(_ZouRootAgentPrefix)|$(_ZouRootAgentKind)</_ZouRootAgentPrefix>
+      <_ZouRootAgentOutputDir>$([MSBuild]::MakeRelative('$(BundleDir)', '$(OutDir)'))</_ZouRootAgentOutputDir>
+    </PropertyGroup>
+    <Message Importance="high" Text="$(L1b)[$(_ZouRootAgentPrefix)] $(T3)$(BundleRelativeProjectPath) $(T3)-> $(_ZouRootAgentOutputDir)$(XC)" />
+  </Target>
+
+  <Target Name="ZouLogRootAgentEnd" AfterTargets="ImportProject" Condition="'$(ZouRootAgent)' == 'true' And '$(ZouAgentType)' != ''">
+    <PropertyGroup>
+      <_ZouRootAgentPrefix>$(Configuration)</_ZouRootAgentPrefix>
+      <_ZouRootAgentPrefix Condition="'$(RuntimeIdentifier)' != ''">$(_ZouRootAgentPrefix)|$(RuntimeIdentifier)</_ZouRootAgentPrefix>
+      <_ZouRootAgentPrefix Condition="'$(RuntimeIdentifier)' == '' And '$(RuntimeFolder)' != ''">$(_ZouRootAgentPrefix)|$(RuntimeFolder)</_ZouRootAgentPrefix>
+      <_ZouRootAgentPrefix Condition="'$(RuntimeIdentifier)' == '' And '$(RuntimeFolder)' == '' And '$(Platform)' != ''">$(_ZouRootAgentPrefix)|$(Platform)</_ZouRootAgentPrefix>
+      <_ZouRootAgentKind Condition="'$(ZouShowAgentType)' == 'true' And '$(_ZouForwardAgent)' == 'true'">$(ZouAgentType).Forward</_ZouRootAgentKind>
+      <_ZouRootAgentKind Condition="'$(ZouShowAgentType)' == 'true' And '$(_ZouForwardAgent)' != 'true'">$(ZouAgentType).Agent</_ZouRootAgentKind>
+      <_ZouRootAgentPrefix Condition="'$(_ZouRootAgentKind)' != ''">$(_ZouRootAgentPrefix)|$(_ZouRootAgentKind)</_ZouRootAgentPrefix>
+      <_ZouRootAgentOutputDir>$([MSBuild]::MakeRelative('$(BundleDir)', '$(OutDir)'))</_ZouRootAgentOutputDir>
+    </PropertyGroup>
+    <Message Importance="high" Text="$(L1e)[$(_ZouRootAgentPrefix)] $(T3)$(BundleRelativeProjectPath) $(T3)-> $(_ZouRootAgentOutputDir)$(XC)" />
   </Target>
 
   <Target Name="_ImportProject"      BeforeTargets="Build" DependsOnTargets="ImportProject" />
